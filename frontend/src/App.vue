@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref, watch } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import {
   Building2,
   Calendar,
@@ -10,6 +10,7 @@ import {
   Home,
   Laptop,
   MapPin,
+  Menu,
   Moon,
   Save,
   Sparkles,
@@ -17,6 +18,7 @@ import {
   User as UserIcon,
   Wifi,
   WifiOff,
+  X,
 } from 'lucide-vue-next'
 import {
   ATTENDANCE_TYPES,
@@ -52,6 +54,21 @@ const apiConnected = ref(true)
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
 const pendingSelectDate = ref<string | null>(null)
+const isSidebarOpen = ref(false)
+
+function toggleSidebar() {
+  isSidebarOpen.value = !isSidebarOpen.value
+}
+
+function closeSidebar() {
+  isSidebarOpen.value = false
+}
+
+function handleKeydown(e: KeyboardEvent) {
+  if (e.key === 'Escape' && isSidebarOpen.value) {
+    closeSidebar()
+  }
+}
 
 const form = reactive<AttendanceRecord>({
   id: undefined,
@@ -117,6 +134,7 @@ async function loadMonth() {
 }
 
 onMounted(async () => {
+  window.addEventListener('keydown', handleKeydown)
   try {
     users.value = await fetchUsers()
     if (users.value.length > 0) {
@@ -127,6 +145,10 @@ onMounted(async () => {
     apiConnected.value = false
     showToast(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED, 'error')
   }
+})
+
+onUnmounted(() => {
+  window.removeEventListener('keydown', handleKeydown)
 })
 
 watch([currentYear, currentMonth, selectedUserId], ([, , newUserId], [, , oldUserId]) => {
@@ -391,9 +413,105 @@ function selectedDateLabel(dateStr: string): string {
       </div>
     </Transition>
 
+    <!-- Side Menu Drawer -->
+    <Transition name="drawer">
+      <div v-if="isSidebarOpen" class="drawer-backdrop" @click.self="closeSidebar">
+        <aside class="side-drawer" aria-label="サイドメニュー">
+          <div class="drawer-header">
+            <div class="drawer-brand">
+              <div class="brand-logo drawer-logo">
+                <Clock :size="18" />
+              </div>
+              <div>
+                <div class="drawer-title">KINTAI</div>
+                <div class="drawer-sub">メニュー</div>
+              </div>
+            </div>
+            <button
+              class="icon-btn"
+              type="button"
+              aria-label="メニューを閉じる"
+              @click="closeSidebar"
+            >
+              <X :size="18" />
+            </button>
+          </div>
+
+          <div class="drawer-section">
+            <div class="drawer-section-title">ナビゲーション</div>
+            <button class="drawer-nav-item active" type="button" @click="closeSidebar">
+              <Calendar :size="16" />
+              <span>月次勤務表</span>
+            </button>
+            <button
+              class="drawer-nav-item"
+              type="button"
+              @click="() => { goToday(); closeSidebar() }"
+            >
+              <Clock :size="16" />
+              <span>今月・今日へ移動</span>
+            </button>
+            <div class="drawer-month-actions">
+              <button class="drawer-mini-btn" type="button" @click="prevMonth">
+                <ChevronLeft :size="15" />
+                <span>前月</span>
+              </button>
+              <button class="drawer-mini-btn" type="button" @click="nextMonth">
+                <span>翌月</span>
+                <ChevronRight :size="15" />
+              </button>
+            </div>
+          </div>
+
+          <div class="drawer-section">
+            <div class="drawer-section-title">ユーザー切り替え</div>
+            <button
+              v-for="u in users"
+              :key="u.id"
+              class="drawer-nav-item"
+              :class="{ active: selectedUserId === u.id }"
+              type="button"
+              @click="() => { selectedUserId = u.id; closeSidebar() }"
+            >
+              <UserIcon :size="16" />
+              <span>{{ u.name }}</span>
+            </button>
+          </div>
+
+          <div class="drawer-footer">
+            <div class="drawer-summary-row">
+              <span>表示中の出勤日数</span>
+              <strong class="mono">{{ workingDaysCount }} 日</strong>
+            </div>
+            <div class="drawer-summary-row">
+              <span>総実働時間</span>
+              <strong class="mono">{{ formatMinutesAsHours(totalWorkingMinutes) }}</strong>
+            </div>
+            <div
+              class="drawer-status"
+              :class="apiConnected ? 'status-online' : 'status-offline'"
+            >
+              <Wifi v-if="apiConnected" :size="14" />
+              <WifiOff v-else :size="14" />
+              <span>{{ apiConnected ? 'API接続中' : 'API未接続' }}</span>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </Transition>
+
     <!-- Header -->
     <header class="topbar">
       <div class="brand">
+        <button
+          class="hamburger-btn"
+          type="button"
+          aria-label="メニューを開く"
+          :aria-expanded="isSidebarOpen"
+          @click="toggleSidebar"
+        >
+          <Menu :size="20" />
+        </button>
         <div class="brand-logo">
           <Clock :size="20" />
         </div>
@@ -815,6 +933,201 @@ function selectedDateLabel(dateStr: string): string {
   display: flex;
   align-items: center;
   gap: 14px;
+}
+
+.hamburger-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s, color 0.15s, background 0.15s;
+}
+
+.hamburger-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--accent);
+  background: var(--accent-soft);
+}
+
+/* Side Menu Drawer */
+.drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.36);
+  backdrop-filter: blur(3px);
+  display: flex;
+}
+
+.side-drawer {
+  width: 280px;
+  max-width: 85vw;
+  height: 100%;
+  background: var(--surface-solid);
+  border-right: 1px solid var(--border);
+  box-shadow: 12px 0 32px rgba(15, 23, 42, 0.16);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  overflow-y: auto;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.drawer-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.drawer-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+}
+
+.drawer-title {
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.drawer-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.drawer-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.drawer-section-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  letter-spacing: 0.04em;
+  padding: 0 6px 4px;
+}
+
+.drawer-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+
+.drawer-nav-item:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.drawer-nav-item.active {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--border-strong);
+}
+
+.drawer-month-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.drawer-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+
+.drawer-mini-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.drawer-footer {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.drawer-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.drawer-summary-row strong {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.drawer-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  padding-top: 4px;
+}
+
+.drawer-enter-active,
+.drawer-leave-active {
+  transition: opacity 0.2s ease;
+}
+.drawer-enter-active .side-drawer,
+.drawer-leave-active .side-drawer {
+  transition: transform 0.22s ease;
+}
+.drawer-enter-from,
+.drawer-leave-to {
+  opacity: 0;
+}
+.drawer-enter-from .side-drawer,
+.drawer-leave-to .side-drawer {
+  transform: translateX(-100%);
 }
 
 .brand-logo {
