@@ -3,6 +3,7 @@ package com.webDevelopmentLearning.kintai.controller;
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.service.AttendanceFetchService;
 import com.webDevelopmentLearning.kintai.service.AttendanceSaveService;
+import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,18 +11,11 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/attendances")
+@RequiredArgsConstructor
 public class AttendanceController {
 
     private final AttendanceFetchService fetchService;
     private final AttendanceSaveService saveService;
-
-    public AttendanceController(
-            AttendanceFetchService fetchService,
-            AttendanceSaveService saveService
-    ) {
-        this.fetchService = fetchService;
-        this.saveService = saveService;
-    }
 
     @GetMapping
     public List<AttendanceRecord> getMonthlyAttendances(

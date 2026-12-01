@@ -5,6 +5,7 @@ import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,6 +17,7 @@ import java.util.Set;
  */
 @Service
 @Transactional
+@RequiredArgsConstructor
 public class AttendanceSaveService {
 
     private static final Set<String> VALID_ATTENDANCE_TYPES = Set.of(
@@ -27,11 +29,6 @@ public class AttendanceSaveService {
 
     private final AttendanceMapper attendanceMapper;
     private final UserMapper userMapper;
-
-    public AttendanceSaveService(AttendanceMapper attendanceMapper, UserMapper userMapper) {
-        this.attendanceMapper = attendanceMapper;
-        this.userMapper = userMapper;
-    }
 
     public AttendanceRecord create(AttendanceRecord record) {
         normalizeDefaults(record);
