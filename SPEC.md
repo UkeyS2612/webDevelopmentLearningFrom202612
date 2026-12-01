@@ -128,7 +128,7 @@
 | `PUT` | `/api/users/{id}` | 社員情報を更新（パスワード任意） | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可） | `204 No Content` / `400 Bad Request` |
 | `GET` | `/api/attendances?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠一覧を `work_date` 昇順で取得 | `200 OK` |
-| `GET` | `/api/attendances/export?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠表を `.xlsx`（Apache POI）でダウンロード | `200 OK` / `403 Forbidden` |
+| `GET` | `/api/attendances/export?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠表を `.xlsx`（Apache POI、`kintai_YYYY-MM_yyyyMMddHHmmss.SSS.xlsx`）でダウンロード | `200 OK` / `403 Forbidden` |
 | `POST` | `/api/attendances` | 勤怠を新規登録 | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `PUT` | `/api/attendances/{id}` | 勤怠を更新（楽観的排他制御あり） | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `DELETE` | `/api/attendances/{id}` | 指定 ID の勤怠を削除 | `204 No Content` |

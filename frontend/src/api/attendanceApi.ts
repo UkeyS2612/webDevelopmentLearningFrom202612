@@ -244,6 +244,37 @@ export async function deleteAttendance(id: number): Promise<void> {
   }
 }
 
+function formatExportTimestamp(date: Date): string {
+  const yyyy = String(date.getFullYear())
+  const mm = String(date.getMonth() + 1).padStart(2, '0')
+  const dd = String(date.getDate()).padStart(2, '0')
+  const hh = String(date.getHours()).padStart(2, '0')
+  const mi = String(date.getMinutes()).padStart(2, '0')
+  const ss = String(date.getSeconds()).padStart(2, '0')
+  const sss = String(date.getMilliseconds()).padStart(3, '0')
+  return `${yyyy}${mm}${dd}${hh}${mi}${ss}.${sss}`
+}
+
+function extractDownloadFilename(
+  contentDisposition: string | null,
+  fallback: string
+): string {
+  if (!contentDisposition) return fallback
+  const utf8Match = contentDisposition.match(/filename\*=UTF-8''([^;\s]+)/i)
+  if (utf8Match?.[1]) {
+    try {
+      return decodeURIComponent(utf8Match[1].replace(/^"|"$/g, ''))
+    } catch {
+      return utf8Match[1]
+    }
+  }
+  const asciiMatch = contentDisposition.match(/filename="?([^";\r\n]+)"?/i)
+  if (asciiMatch?.[1]) {
+    return asciiMatch[1]
+  }
+  return fallback
+}
+
 export async function downloadAttendanceExcel(
   userId: number,
   year: number,
@@ -257,7 +288,8 @@ export async function downloadAttendanceExcel(
   }
 
   const blob = await res.blob()
-  const filename = `kintai_${year}-${String(month).padStart(2, '0')}.xlsx`
+  const fallback = `kintai_${year}-${String(month).padStart(2, '0')}_${formatExportTimestamp(new Date())}.xlsx`
+  const filename = extractDownloadFilename(res.headers.get('content-disposition'), fallback)
   const objectUrl = URL.createObjectURL(blob)
   try {
     const a = document.createElement('a')

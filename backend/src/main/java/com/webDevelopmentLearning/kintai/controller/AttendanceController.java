@@ -14,6 +14,8 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.nio.charset.StandardCharsets;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @RestController
@@ -24,6 +26,8 @@ public class AttendanceController {
     private static final MediaType EXCEL_MEDIA_TYPE = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     );
+    private static final DateTimeFormatter EXPORT_TIMESTAMP_FORMAT =
+            DateTimeFormatter.ofPattern("yyyyMMddHHmmss.SSS");
 
     private final AttendanceFetchService fetchService;
     private final AttendanceSaveService saveService;
@@ -50,13 +54,17 @@ public class AttendanceController {
     ) {
         authService.assertCanAccessUser(session, userId);
         byte[] bytes = exportService.exportMonthlyExcel(userId, year, month);
-        String filename = String.format("kintai_%d-%02d.xlsx", year, month);
+        String filename = buildExportFilename(year, month, LocalDateTime.now());
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(EXCEL_MEDIA_TYPE);
         headers.setContentDisposition(
                 ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build()
         );
         return ResponseEntity.ok().headers(headers).body(bytes);
+    }
+
+    static String buildExportFilename(int year, int month, LocalDateTime exportedAt) {
+        return String.format("kintai_%d-%02d_%s.xlsx", year, month, exportedAt.format(EXPORT_TIMESTAMP_FORMAT));
     }
 
     @PostMapping
