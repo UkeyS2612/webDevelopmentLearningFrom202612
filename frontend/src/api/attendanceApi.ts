@@ -22,6 +22,15 @@ function saveLocalRecords(records: AttendanceRecord[]): void {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(records))
 }
 
+function isBackendUnreachableResponse(res: Response): boolean {
+  if (res.status >= 502) return true
+  if (res.status === 500) {
+    const contentType = res.headers.get('content-type') || ''
+    return !contentType.includes('application/json')
+  }
+  return false
+}
+
 export interface ApiResult<T> {
   data: T
   isOfflineDemo: boolean
@@ -72,8 +81,11 @@ export async function saveAttendance(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
+    if (isBackendUnreachableResponse(res)) {
+      throw new Error('Backend unreachable')
+    }
   } catch {
-    // ネットワークエラー（Spring Boot 未起動）時はローカルプレビューに保存
+    // ネットワークエラー・プロキシ接続失敗（Spring Boot 未起動）時はローカルプレビューに保存
     const records = loadLocalRecords()
     const now = new Date().toISOString()
     if (isUpdate) {
@@ -120,6 +132,9 @@ export async function deleteAttendance(id: number): Promise<ApiResult<void>> {
   let res: Response
   try {
     res = await fetch(`/api/attendances/${id}`, { method: 'DELETE' })
+    if (isBackendUnreachableResponse(res)) {
+      throw new Error('Backend unreachable')
+    }
   } catch {
     const records = loadLocalRecords().filter((r) => r.id !== id)
     saveLocalRecords(records)
