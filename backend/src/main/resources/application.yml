@@ -1,0 +1,21 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: kintai-backend
+  datasource:
+    url: jdbc:postgresql://localhost:5432/kintai
+    username: postgres
+    password: postgres
+    driver-class-name: org.postgresql.Driver
+  sql:
+    init:
+      mode: never
+
+mybatis:
+  mapper-locations: classpath:mapper/*.xml
+  type-aliases-package: com.webDevelopmentLearning.kintai.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    jdbc-type-for-null: OTHER

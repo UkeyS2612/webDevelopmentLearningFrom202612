@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.webDevelopmentLearning.kintai.mapper.AttendanceMapper">
+
+    <resultMap id="AttendanceRecordResultMap" type="com.webDevelopmentLearning.kintai.entity.AttendanceRecord">
+        <id property="id" column="id" />
+        <result property="workDate" column="work_date" />
+        <result property="startTime" column="start_time" />
+        <result property="endTime" column="end_time" />
+        <result property="endDate" column="end_date" />
+        <result property="breakMinutes" column="break_minutes" />
+        <result property="lateNightBreakMinutes" column="late_night_break_minutes" />
+        <result property="attendanceType" column="attendance_type" />
+        <result property="workLocationType" column="work_location_type" />
+        <result property="remarks" column="remarks" />
+        <result property="createdAt" column="created_at" />
+        <result property="updatedAt" column="updated_at" />
+    </resultMap>
+
+    <sql id="SelectColumns">
+        id,
+        work_date,
+        start_time,
+        end_time,
+        end_date,
+        break_minutes,
+        late_night_break_minutes,
+        attendance_type,
+        work_location_type,
+        remarks,
+        created_at,
+        updated_at
+    </sql>
+
+    <select id="findByDateRange" resultMap="AttendanceRecordResultMap">
+        SELECT <include refid="SelectColumns" />
+        FROM attendance_records
+        WHERE work_date BETWEEN #{startDate} AND #{endDate}
+        ORDER BY work_date ASC
+    </select>
+
+    <select id="findByWorkDate" resultMap="AttendanceRecordResultMap">
+        SELECT <include refid="SelectColumns" />
+        FROM attendance_records
+        WHERE work_date = #{workDate}
+    </select>
+
+    <select id="findById" resultMap="AttendanceRecordResultMap">
+        SELECT <include refid="SelectColumns" />
+        FROM attendance_records
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.webDevelopmentLearning.kintai.entity.AttendanceRecord"
+            useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO attendance_records (
+            work_date,
+            start_time,
+            end_time,
+            end_date,
+            break_minutes,
+            late_night_break_minutes,
+            attendance_type,
+            work_location_type,
+            remarks,
+            created_at,
+            updated_at
+        ) VALUES (
+            #{workDate},
+            #{startTime,jdbcType=TIME},
+            #{endTime,jdbcType=TIME},
+            #{endDate,jdbcType=DATE},
+            #{breakMinutes},
+            #{lateNightBreakMinutes},
+            #{attendanceType},
+            #{workLocationType},
+            #{remarks,jdbcType=VARCHAR},
+            CURRENT_TIMESTAMP,
+            CURRENT_TIMESTAMP
+        )
+    </insert>
+
+    <update id="updateWithOptimisticLock" parameterType="com.webDevelopmentLearning.kintai.entity.AttendanceRecord">
+        UPDATE attendance_records
+        SET
+            work_date = #{workDate},
+            start_time = #{startTime,jdbcType=TIME},
+            end_time = #{endTime,jdbcType=TIME},
+            end_date = #{endDate,jdbcType=DATE},
+            break_minutes = #{breakMinutes},
+            late_night_break_minutes = #{lateNightBreakMinutes},
+            attendance_type = #{attendanceType},
+            work_location_type = #{workLocationType},
+            remarks = #{remarks,jdbcType=VARCHAR},
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = #{id}
+          AND updated_at = #{updatedAt}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM attendance_records
+        WHERE id = #{id}
+    </delete>
+
+</mapper>
