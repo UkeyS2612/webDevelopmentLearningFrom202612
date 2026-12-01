@@ -6,6 +6,7 @@ import java.time.LocalTime;
 
 public class AttendanceRecord {
     private Long id;
+    private Long userId;
     private LocalDate workDate;
     private LocalTime startTime;
     private LocalTime endTime;
@@ -24,6 +25,14 @@ public class AttendanceRecord {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 
     public LocalDate getWorkDate() {

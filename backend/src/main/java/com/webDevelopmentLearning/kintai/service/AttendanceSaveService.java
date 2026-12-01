@@ -32,7 +32,7 @@ public class AttendanceSaveService {
     public AttendanceRecord create(AttendanceRecord record) {
         normalizeDefaults(record);
         validate(record);
-        if (attendanceMapper.findByWorkDate(record.getWorkDate()) != null) {
+        if (attendanceMapper.findByWorkDate(record.getUserId(), record.getWorkDate()) != null) {
             throw new OptimisticLockConflictException(
                     "この日付のデータは既に登録されています。画面を再読み込みしてください。"
             );
@@ -75,6 +75,9 @@ public class AttendanceSaveService {
     }
 
     private void validate(AttendanceRecord record) {
+        if (record.getUserId() == null) {
+            throw new IllegalArgumentException("ユーザーは必須です。");
+        }
         if (record.getWorkDate() == null) {
             throw new IllegalArgumentException("勤務日は必須です。");
         }

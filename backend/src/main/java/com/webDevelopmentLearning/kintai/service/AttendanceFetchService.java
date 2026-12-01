@@ -21,9 +21,9 @@ public class AttendanceFetchService {
         this.attendanceMapper = attendanceMapper;
     }
 
-    public List<AttendanceRecord> getMonthlyRecords(int year, int month) {
+    public List<AttendanceRecord> getMonthlyRecords(Long userId, int year, int month) {
         YearMonth ym = YearMonth.of(year, month);
-        return attendanceMapper.findByDateRange(ym.atDay(1), ym.atEndOfMonth());
+        return attendanceMapper.findByDateRange(userId, ym.atDay(1), ym.atEndOfMonth());
     }
 
     public AttendanceRecord getById(Long id) {

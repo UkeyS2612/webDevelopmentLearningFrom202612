@@ -1,4 +1,4 @@
-import type { AttendanceRecord } from '../types/attendance'
+import type { AttendanceRecord, User } from '../types/attendance'
 
 export class OptimisticLockError extends Error {
   constructor(message: string) {
@@ -21,13 +21,33 @@ async function parseErrorMessage(res: Response, fallback: string): Promise<strin
   return errBody?.message || `${fallback} (HTTP ${res.status})`
 }
 
+export async function fetchUsers(): Promise<User[]> {
+  let res: Response
+  try {
+    res = await fetch('/api/users')
+  } catch {
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+  }
+
+  if (isBackendUnreachableResponse(res)) {
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+  }
+
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, 'ユーザー一覧の取得に失敗しました'))
+  }
+
+  return (await res.json()) as User[]
+}
+
 export async function fetchMonthlyAttendances(
+  userId: number,
   year: number,
   month: number
 ): Promise<AttendanceRecord[]> {
   let res: Response
   try {
-    res = await fetch(`/api/attendances?year=${year}&month=${month}`)
+    res = await fetch(`/api/attendances?userId=${userId}&year=${year}&month=${month}`)
   } catch {
     throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
   }

@@ -14,6 +14,7 @@ import {
   Save,
   Sparkles,
   Trash2,
+  User as UserIcon,
   Wifi,
   WifiOff,
 } from 'lucide-vue-next'
@@ -25,12 +26,14 @@ import {
   normalizeTime,
   type AttendanceRecord,
   type AttendanceType,
+  type User,
   type WorkLocationType,
 } from './types/attendance'
 import {
   OptimisticLockError,
   deleteAttendance,
   fetchMonthlyAttendances,
+  fetchUsers,
   saveAttendance,
 } from './api/attendanceApi'
 
@@ -39,6 +42,8 @@ const todayStr = formatDate(today)
 
 const currentYear = ref(today.getFullYear())
 const currentMonth = ref(today.getMonth() + 1)
+const users = ref<User[]>([])
+const selectedUserId = ref<number | null>(null)
 const records = ref<AttendanceRecord[]>([])
 const loading = ref(false)
 const saving = ref(false)
@@ -49,6 +54,7 @@ const pendingSelectDate = ref<string | null>(null)
 
 const form = reactive<AttendanceRecord>({
   id: undefined,
+  userId: 0,
   workDate: todayStr,
   startTime: '09:00',
   endTime: '18:00',
@@ -85,9 +91,14 @@ function showToast(msg: string, type: 'success' | 'error' = 'success') {
 }
 
 async function loadMonth() {
+  if (selectedUserId.value === null) return
   loading.value = true
   try {
-    records.value = await fetchMonthlyAttendances(currentYear.value, currentMonth.value)
+    records.value = await fetchMonthlyAttendances(
+      selectedUserId.value,
+      currentYear.value,
+      currentMonth.value
+    )
     apiConnected.value = true
     if (pendingSelectDate.value) {
       const target = pendingSelectDate.value
@@ -103,11 +114,24 @@ async function loadMonth() {
   }
 }
 
-onMounted(() => {
-  loadMonth().then(() => selectDate(todayStr))
+onMounted(async () => {
+  try {
+    users.value = await fetchUsers()
+    if (users.value.length > 0) {
+      pendingSelectDate.value = todayStr
+      selectedUserId.value = users.value[0].id
+    }
+  } catch (err) {
+    apiConnected.value = false
+    showToast(err instanceof Error ? err.message : 'ユーザー一覧の取得に失敗しました', 'error')
+  }
 })
 
-watch([currentYear, currentMonth], () => {
+watch([currentYear, currentMonth, selectedUserId], ([, , newUserId], [, , oldUserId]) => {
+  if (newUserId === null) return
+  if (oldUserId !== null && newUserId !== oldUserId && !pendingSelectDate.value) {
+    pendingSelectDate.value = form.workDate || todayStr
+  }
   loadMonth()
 })
 
@@ -209,6 +233,7 @@ function selectDate(dateStr: string) {
   const existing = recordMap.value.get(dateStr)
   if (existing) {
     form.id = existing.id
+    form.userId = existing.userId
     form.workDate = existing.workDate
     form.startTime = normalizeTime(existing.startTime)
     form.endTime = normalizeTime(existing.endTime)
@@ -221,6 +246,7 @@ function selectDate(dateStr: string) {
     form.updatedAt = existing.updatedAt
   } else {
     form.id = undefined
+    form.userId = selectedUserId.value ?? 0
     form.workDate = dateStr
     form.startTime = '09:00'
     form.endTime = '18:00'
@@ -280,11 +306,11 @@ function applyPreset(preset: 'office' | 'remote' | 'paid') {
 }
 
 async function handleSave() {
-  if (!form.workDate) return
+  if (!form.workDate || selectedUserId.value === null) return
   const wasUpdate = Boolean(form.id)
   saving.value = true
   try {
-    const saved = await saveAttendance({ ...form })
+    const saved = await saveAttendance({ ...form, userId: selectedUserId.value })
     apiConnected.value = true
     await loadMonth()
     selectDate(saved.workDate)
@@ -407,6 +433,20 @@ function selectedDateLabel(dateStr: string): string {
           <Calendar :size="15" />
           <span>今日</span>
         </button>
+
+        <div class="user-switcher">
+          <UserIcon :size="15" class="user-switcher-icon" />
+          <select
+            v-model="selectedUserId"
+            class="user-select"
+            aria-label="ユーザー切り替え"
+            :disabled="users.length === 0"
+          >
+            <option v-for="u in users" :key="u.id" :value="u.id">
+              {{ u.name }}
+            </option>
+          </select>
+        </div>
       </div>
     </header>
 
@@ -897,6 +937,39 @@ function selectedDateLabel(dateStr: string): string {
 .today-btn:hover {
   border-color: var(--border-strong);
   color: var(--accent);
+}
+
+.user-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s;
+}
+
+.user-switcher:focus-within {
+  border-color: var(--accent);
+}
+
+.user-switcher-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.user-select {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  padding-right: 4px;
 }
 
 /* KPI Grid */

@@ -8,8 +8,14 @@ export type AttendanceType =
 
 export type WorkLocationType = '出社' | '在宅' | '外出'
 
+export interface User {
+  id: number
+  name: string
+}
+
 export interface AttendanceRecord {
   id?: number
+  userId: number
   workDate: string // YYYY-MM-DD
   startTime: string | null // HH:mm or HH:mm:ss
   endTime: string | null // HH:mm or HH:mm:ss

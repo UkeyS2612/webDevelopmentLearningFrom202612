@@ -19,6 +19,7 @@
 ### 2.1 ヘッダー
 - **接続状態インジケータ**: バックエンド API 接続成功時は「API接続中」、未起動・通信不可時は「API未接続」を表示する。
 - **月切替**: 前月 (`<`) / 翌月 (`>`) ボタン、および「今日」ボタンで表示対象年月を切り替える。
+- **ユーザー切替**: ヘッダー右端のプルダウンで対象ユーザー（初期データ: `管理太郎`、`一般花子`）を切り替え、ユーザーごとの月次勤務表を表示・登録する。
 
 ### 2.2 月次 KPI サマリー
 表示中の月次データから以下を自動集計する。
@@ -53,12 +54,21 @@
 
 起動時に `backend/src/main/resources/schema.sql` により作成される（`spring.sql.init.mode: always`）。
 
+### `users` テーブル
+
+| カラム名 | 型 | 制約 | 説明 |
+| --- | --- | --- | --- |
+| `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
+| `name` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ユーザー名（初期値: `管理太郎`, `一般花子`） |
+| `created_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 作成日時 |
+
 ### `attendance_records` テーブル
 
 | カラム名 | 型 | 制約 | 説明 |
 | --- | --- | --- | --- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
-| `work_date` | `DATE` | `NOT NULL UNIQUE` | 勤務日（1日1レコード） |
+| `user_id` | `BIGINT` | `NOT NULL REFERENCES users(id)` | ユーザーID（`user_id, work_date` で一意） |
+| `work_date` | `DATE` | `NOT NULL` | 勤務日（ユーザーごとに1日1レコード） |
 | `start_time` | `TIME` | `NULL` 可 | 開始時刻 |
 | `end_time` | `TIME` | `NULL` 可 | 終了時刻 |
 | `end_date` | `DATE` | `NULL` 可 | 終了日付（未指定時は `work_date`） |
@@ -78,7 +88,8 @@
 
 | メソッド | パス | 説明 | ステータスコード |
 | --- | --- | --- | --- |
-| `GET` | `/api/attendances?year={year}&month={month}` | 指定年月の勤怠一覧を `work_date` 昇順で取得 | `200 OK` |
+| `GET` | `/api/users` | ユーザー一覧を `id` 昇順で取得 | `200 OK` |
+| `GET` | `/api/attendances?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠一覧を `work_date` 昇順で取得 | `200 OK` |
 | `POST` | `/api/attendances` | 勤怠を新規登録 | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `PUT` | `/api/attendances/{id}` | 勤怠を更新（楽観的排他制御あり） | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `DELETE` | `/api/attendances/{id}` | 指定 ID の勤怠を削除 | `204 No Content` |

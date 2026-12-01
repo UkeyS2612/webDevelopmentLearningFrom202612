@@ -6,6 +6,7 @@
 
     <resultMap id="AttendanceRecordResultMap" type="com.webDevelopmentLearning.kintai.entity.AttendanceRecord">
         <id property="id" column="id" />
+        <result property="userId" column="user_id" />
         <result property="workDate" column="work_date" />
         <result property="startTime" column="start_time" />
         <result property="endTime" column="end_time" />
@@ -21,6 +22,7 @@
 
     <sql id="SelectColumns">
         id,
+        user_id,
         work_date,
         start_time,
         end_time,
@@ -37,14 +39,16 @@
     <select id="findByDateRange" resultMap="AttendanceRecordResultMap">
         SELECT <include refid="SelectColumns" />
         FROM attendance_records
-        WHERE work_date BETWEEN #{startDate} AND #{endDate}
+        WHERE user_id = #{userId}
+          AND work_date BETWEEN #{startDate} AND #{endDate}
         ORDER BY work_date ASC
     </select>
 
     <select id="findByWorkDate" resultMap="AttendanceRecordResultMap">
         SELECT <include refid="SelectColumns" />
         FROM attendance_records
-        WHERE work_date = #{workDate}
+        WHERE user_id = #{userId}
+          AND work_date = #{workDate}
     </select>
 
     <select id="findById" resultMap="AttendanceRecordResultMap">
@@ -56,6 +60,7 @@
     <insert id="insert" parameterType="com.webDevelopmentLearning.kintai.entity.AttendanceRecord"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO attendance_records (
+            user_id,
             work_date,
             start_time,
             end_time,
@@ -68,6 +73,7 @@
             created_at,
             updated_at
         ) VALUES (
+            #{userId},
             #{workDate},
             #{startTime,jdbcType=TIME},
             #{endTime,jdbcType=TIME},
@@ -96,6 +102,7 @@
             remarks = #{remarks,jdbcType=VARCHAR},
             updated_at = CURRENT_TIMESTAMP
         WHERE id = #{id}
+          AND user_id = #{userId}
           AND updated_at = #{updatedAt}
     </update>
 

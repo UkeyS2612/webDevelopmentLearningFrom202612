@@ -32,6 +32,7 @@ class AttendanceSaveServiceTest {
     @BeforeEach
     void setUp() {
         validRecord = new AttendanceRecord();
+        validRecord.setUserId(1L);
         validRecord.setWorkDate(LocalDate.of(2026, 12, 1));
         validRecord.setStartTime(LocalTime.of(9, 0));
         validRecord.setEndTime(LocalTime.of(18, 0));
@@ -41,7 +42,7 @@ class AttendanceSaveServiceTest {
 
     @Test
     void create_normalizesDefaultsAndInserts() {
-        when(attendanceMapper.findByWorkDate(validRecord.getWorkDate())).thenReturn(null);
+        when(attendanceMapper.findByWorkDate(1L, validRecord.getWorkDate())).thenReturn(null);
         doAnswer(inv -> {
             AttendanceRecord r = inv.getArgument(0);
             r.setId(1L);
@@ -60,7 +61,7 @@ class AttendanceSaveServiceTest {
 
     @Test
     void create_throwsConflictWhenWorkDateAlreadyExists() {
-        when(attendanceMapper.findByWorkDate(validRecord.getWorkDate())).thenReturn(new AttendanceRecord());
+        when(attendanceMapper.findByWorkDate(1L, validRecord.getWorkDate())).thenReturn(new AttendanceRecord());
 
         assertThrows(OptimisticLockConflictException.class, () -> service.create(validRecord));
         verify(attendanceMapper, never()).insert(any());
@@ -80,7 +81,7 @@ class AttendanceSaveServiceTest {
         validRecord.setEndTime(LocalTime.of(5, 0));
         validRecord.setEndDate(LocalDate.of(2026, 12, 2));
 
-        when(attendanceMapper.findByWorkDate(validRecord.getWorkDate())).thenReturn(null);
+        when(attendanceMapper.findByWorkDate(1L, validRecord.getWorkDate())).thenReturn(null);
         when(attendanceMapper.insert(any())).thenReturn(1);
         when(attendanceMapper.findById(any())).thenReturn(validRecord);
 

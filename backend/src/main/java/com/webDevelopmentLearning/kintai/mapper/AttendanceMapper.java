@@ -11,11 +11,15 @@ import java.util.List;
 public interface AttendanceMapper {
 
     List<AttendanceRecord> findByDateRange(
+            @Param("userId") Long userId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate
     );
 
-    AttendanceRecord findByWorkDate(@Param("workDate") LocalDate workDate);
+    AttendanceRecord findByWorkDate(
+            @Param("userId") Long userId,
+            @Param("workDate") LocalDate workDate
+    );
 
     AttendanceRecord findById(@Param("id") Long id);
 

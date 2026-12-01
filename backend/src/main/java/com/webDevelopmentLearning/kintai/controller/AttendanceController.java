@@ -25,15 +25,16 @@ public class AttendanceController {
 
     @GetMapping
     public List<AttendanceRecord> getMonthlyAttendances(
+            @RequestParam Long userId,
             @RequestParam int year,
             @RequestParam int month
     ) {
-        return fetchService.getMonthlyRecords(year, month);
+        return fetchService.getMonthlyRecords(userId, year, month);
     }
 
     @PostMapping
     public ResponseEntity<AttendanceRecord> createAttendance(@RequestBody AttendanceRecord record) {
-        if (record.getWorkDate() == null || record.getAttendanceType() == null || record.getWorkLocationType() == null) {
+        if (record.getUserId() == null || record.getWorkDate() == null || record.getAttendanceType() == null || record.getWorkLocationType() == null) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(saveService.create(record));
@@ -44,7 +45,7 @@ public class AttendanceController {
             @PathVariable Long id,
             @RequestBody AttendanceRecord record
     ) {
-        if (record.getWorkDate() == null || record.getAttendanceType() == null || record.getWorkLocationType() == null) {
+        if (record.getUserId() == null || record.getWorkDate() == null || record.getAttendanceType() == null || record.getWorkLocationType() == null) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.ok(saveService.update(id, record));
