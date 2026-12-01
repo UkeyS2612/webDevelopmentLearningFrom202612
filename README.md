@@ -29,10 +29,23 @@
 CREATE DATABASE kintai;
 ```
 
-`backend/src/main/resources/application.yml.example` を `application.yml` にコピーし、必要に応じてローカルの接続情報に合わせて書き換えてください。
-テーブル (`attendance_records`) は起動時に `schema.sql` により自動作成されます。
+テーブル（`users` / `attendance_records`）と初期ユーザーは、バックエンド起動時に `schema.sql` により自動作成されます。
 
-### 2. バックエンド起動 (Spring Boot + Gradle Wrapper)
+### 2. 設定ファイル (`application.yml`) の作成（初回のみ必須）
+
+`application.yml` はセキュリティのため Git 管理外としています。`application.yml.example` をコピーして作成し、中の `password` をローカルの PostgreSQL に合わせて書き換えてください。
+
+```powershell
+# Windows (PowerShell / コマンドプロンプト)
+copy backend\src\main\resources\application.yml.example backend\src\main\resources\application.yml
+```
+
+```bash
+# macOS / Linux
+cp backend/src/main/resources/application.yml.example backend/src/main/resources/application.yml
+```
+
+### 3. バックエンド起動 (Spring Boot + Gradle Wrapper)
 
 > Java 21 以上が必要です（Gradle 本体の事前インストールは不要です）。  
 > Windows で Java 21 が未導入の場合は、PowerShell で以下を実行してインストールし、ターミナルを開き直してください。
@@ -54,7 +67,7 @@ cd backend
 ※ IntelliJ IDEA などで `backend/build.gradle` を開いて `KintaiApplication` を実行してもOKです。  
 起動後、`http://localhost:8080/api/attendances` で待ち受けます。
 
-### 3. フロントエンド起動 (Vue 3)
+### 4. フロントエンド起動 (Vue 3)
 
 ```bash
 cd frontend
