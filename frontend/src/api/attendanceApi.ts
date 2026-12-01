@@ -243,3 +243,30 @@ export async function deleteAttendance(id: number): Promise<void> {
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.DELETE_FAILED))
   }
 }
+
+export async function downloadAttendanceExcel(
+  userId: number,
+  year: number,
+  month: number
+): Promise<void> {
+  const res = await requestApi(
+    `/api/attendances/export?userId=${userId}&year=${year}&month=${month}`
+  )
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.EXPORT_FAILED))
+  }
+
+  const blob = await res.blob()
+  const filename = `kintai_${year}-${String(month).padStart(2, '0')}.xlsx`
+  const objectUrl = URL.createObjectURL(blob)
+  try {
+    const a = document.createElement('a')
+    a.href = objectUrl
+    a.download = filename
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  } finally {
+    URL.revokeObjectURL(objectUrl)
+  }
+}

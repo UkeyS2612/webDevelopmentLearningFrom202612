@@ -12,4 +12,5 @@ export const ERROR_MESSAGES = {
   FETCH_ROLE_GROUPS_FAILED: '権限グループ一覧の取得に失敗しました',
   ROLE_GROUP_SAVE_FAILED: '権限グループの保存に失敗しました',
   ROLE_GROUP_DELETE_FAILED: '権限グループの削除に失敗しました',
+  EXPORT_FAILED: 'Excel 出力に失敗しました',
 } as const

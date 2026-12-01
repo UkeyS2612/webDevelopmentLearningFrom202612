@@ -4,6 +4,7 @@ import {
   Building2,
   Calendar,
   Clock,
+  FileSpreadsheet,
   Home,
   Laptop,
   MapPin,
@@ -15,6 +16,7 @@ import {
 import {
   OptimisticLockError,
   deleteAttendance,
+  downloadAttendanceExcel,
   saveAttendance,
 } from '../api/attendanceApi'
 import { formatDate, todayStr, useAppState } from '../composables/useAppState'
@@ -47,6 +49,24 @@ const {
 } = useAppState()
 
 const saving = ref(false)
+const exporting = ref(false)
+
+async function handleExportExcel() {
+  if (selectedUserId.value === null) return
+  exporting.value = true
+  try {
+    await downloadAttendanceExcel(
+      selectedUserId.value,
+      currentYear.value,
+      currentMonth.value
+    )
+    showToast(`${currentYear.value}年${String(currentMonth.value).padStart(2, '0')}月の Excel を出力しました`)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.EXPORT_FAILED, 'error')
+  } finally {
+    exporting.value = false
+  }
+}
 
 const form = reactive<AttendanceRecord>({
   id: undefined,
@@ -337,7 +357,18 @@ function selectedDateLabel(dateStr: string): string {
             <h2>月次勤務表</h2>
             <p class="card-desc">行をクリックすると右側のフォームで編集できます</p>
           </div>
-          <span v-if="loading" class="loading-tag">読み込み中...</span>
+          <div class="card-header-actions">
+            <span v-if="loading" class="loading-tag">読み込み中...</span>
+            <button
+              class="export-btn"
+              type="button"
+              :disabled="exporting || selectedUserId === null"
+              @click="handleExportExcel"
+            >
+              <FileSpreadsheet :size="15" />
+              <span>{{ exporting ? '出力中...' : 'Excel出力' }}</span>
+            </button>
+          </div>
         </div>
 
         <div class="table-wrap">
@@ -695,6 +726,38 @@ function selectedDateLabel(dateStr: string): string {
   font-size: 12px;
   color: var(--accent);
   font-weight: 600;
+}
+
+.card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border-radius: 10px;
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.export-btn:hover:not(:disabled) {
+  background: #d1fae5;
+  border-color: rgba(16, 185, 129, 0.6);
+}
+
+.export-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .table-wrap {

@@ -1,14 +1,19 @@
 package com.webDevelopmentLearning.kintai.controller;
 
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
+import com.webDevelopmentLearning.kintai.service.AttendanceExportService;
 import com.webDevelopmentLearning.kintai.service.AttendanceFetchService;
 import com.webDevelopmentLearning.kintai.service.AttendanceSaveService;
 import com.webDevelopmentLearning.kintai.service.AuthService;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
 @RestController
@@ -16,8 +21,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class AttendanceController {
 
+    private static final MediaType EXCEL_MEDIA_TYPE = MediaType.parseMediaType(
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    );
+
     private final AttendanceFetchService fetchService;
     private final AttendanceSaveService saveService;
+    private final AttendanceExportService exportService;
     private final AuthService authService;
 
     @GetMapping
@@ -29,6 +39,24 @@ public class AttendanceController {
     ) {
         authService.assertCanAccessUser(session, userId);
         return fetchService.getMonthlyRecords(userId, year, month);
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> exportMonthlyAttendances(
+            @RequestParam Long userId,
+            @RequestParam int year,
+            @RequestParam int month,
+            HttpSession session
+    ) {
+        authService.assertCanAccessUser(session, userId);
+        byte[] bytes = exportService.exportMonthlyExcel(userId, year, month);
+        String filename = String.format("kintai_%d-%02d.xlsx", year, month);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(EXCEL_MEDIA_TYPE);
+        headers.setContentDisposition(
+                ContentDisposition.attachment().filename(filename, StandardCharsets.UTF_8).build()
+        );
+        return ResponseEntity.ok().headers(headers).body(bytes);
     }
 
     @PostMapping

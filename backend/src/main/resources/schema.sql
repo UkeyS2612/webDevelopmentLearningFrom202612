@@ -57,8 +57,29 @@ SET name_encrypted = pgp_sym_encrypt(name, 'kintai-dev-secret-key'),
 WHERE name_encrypted IS NULL
   AND name IS NOT NULL;
 
+UPDATE users
+SET login_id = 'admin'
+WHERE name = '管理太郎' AND login_id IS NULL;
+
+UPDATE users
+SET login_id = 'user'
+WHERE name = '一般花子' AND login_id IS NULL;
+
+UPDATE users
+SET login_id = 'user' || id
+WHERE login_id IS NULL;
+
 ALTER TABLE users
     DROP COLUMN IF EXISTS name;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_name_hmac
+    ON users (name_hmac);
+
+CREATE INDEX IF NOT EXISTS idx_users_name_prefix_hmac
+    ON users (name_prefix_hmac);
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_login_id
+    ON users (login_id);
 
 INSERT INTO users (name_encrypted, name_kana_encrypted, name_hmac, name_prefix_hmac, login_id, role_group_id)
 VALUES
@@ -78,7 +99,7 @@ VALUES
         'user',
         (SELECT id FROM role_groups WHERE code = 'ADMIN' LIMIT 1)
     )
-ON CONFLICT (login_id) DO NOTHING;
+ON CONFLICT DO NOTHING;
 
 UPDATE users
 SET name_kana_encrypted = pgp_sym_encrypt('かんりたろう', 'kintai-dev-secret-key'),
