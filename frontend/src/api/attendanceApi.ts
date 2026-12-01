@@ -1,25 +1,10 @@
 import type { AttendanceRecord } from '../types/attendance'
 
-const STORAGE_KEY = 'kintai_local_fallback_records'
-
 export class OptimisticLockError extends Error {
   constructor(message: string) {
     super(message)
     this.name = 'OptimisticLockError'
   }
-}
-
-function loadLocalRecords(): AttendanceRecord[] {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    return raw ? (JSON.parse(raw) as AttendanceRecord[]) : []
-  } catch {
-    return []
-  }
-}
-
-function saveLocalRecords(records: AttendanceRecord[]): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(records))
 }
 
 function isBackendUnreachableResponse(res: Response): boolean {
@@ -31,35 +16,37 @@ function isBackendUnreachableResponse(res: Response): boolean {
   return false
 }
 
-export interface ApiResult<T> {
-  data: T
-  isOfflineDemo: boolean
+async function parseErrorMessage(res: Response, fallback: string): Promise<string> {
+  const errBody = (await res.json().catch(() => null)) as { message?: string } | null
+  return errBody?.message || `${fallback} (HTTP ${res.status})`
 }
 
 export async function fetchMonthlyAttendances(
   year: number,
   month: number
-): Promise<ApiResult<AttendanceRecord[]>> {
+): Promise<AttendanceRecord[]> {
+  let res: Response
   try {
-    const res = await fetch(`/api/attendances?year=${year}&month=${month}`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    const data = (await res.json()) as AttendanceRecord[]
-    return { data, isOfflineDemo: false }
+    res = await fetch(`/api/attendances?year=${year}&month=${month}`)
   } catch {
-    const prefix = `${year}-${String(month).padStart(2, '0')}`
-    const local = loadLocalRecords()
-      .filter((r) => r.workDate.startsWith(prefix))
-      .sort((a, b) => a.workDate.localeCompare(b.workDate))
-    return { data: local, isOfflineDemo: true }
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
   }
+
+  if (isBackendUnreachableResponse(res)) {
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+  }
+
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, '勤怠データの取得に失敗しました'))
+  }
+
+  return (await res.json()) as AttendanceRecord[]
 }
 
 /**
  * データが既に存在すれば更新 (PUT)、なければ登録 (POST) を行う
  */
-export async function saveAttendance(
-  record: AttendanceRecord
-): Promise<ApiResult<AttendanceRecord>> {
+export async function saveAttendance(record: AttendanceRecord): Promise<AttendanceRecord> {
   const payload: AttendanceRecord = {
     ...record,
     startTime: record.startTime || null,
@@ -81,69 +68,40 @@ export async function saveAttendance(
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     })
-    if (isBackendUnreachableResponse(res)) {
-      throw new Error('Backend unreachable')
-    }
   } catch {
-    // ネットワークエラー・プロキシ接続失敗（Spring Boot 未起動）時はローカルプレビューに保存
-    const records = loadLocalRecords()
-    const now = new Date().toISOString()
-    if (isUpdate) {
-      const idx = records.findIndex((r) => r.id === payload.id)
-      if (idx < 0 || records[idx].updatedAt !== payload.updatedAt) {
-        throw new OptimisticLockError(
-          '他の操作によりデータが更新または削除されています。最新データを再取得してください。'
-        )
-      }
-      const updated: AttendanceRecord = { ...payload, updatedAt: now }
-      records[idx] = updated
-      saveLocalRecords(records)
-      return { data: updated, isOfflineDemo: true }
-    } else {
-      const created: AttendanceRecord = {
-        ...payload,
-        id: Date.now(),
-        createdAt: now,
-        updatedAt: now,
-      }
-      records.push(created)
-      saveLocalRecords(records)
-      return { data: created, isOfflineDemo: true }
-    }
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+  }
+
+  if (isBackendUnreachableResponse(res)) {
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
   }
 
   if (res.status === 409) {
-    const errBody = (await res.json().catch(() => null)) as { message?: string } | null
     throw new OptimisticLockError(
-      errBody?.message || '他の操作によりデータが更新または削除されています。'
+      await parseErrorMessage(res, '他の操作によりデータが更新または削除されています。')
     )
   }
 
   if (!res.ok) {
-    const errBody = (await res.json().catch(() => null)) as { message?: string } | null
-    throw new Error(errBody?.message || `保存に失敗しました (HTTP ${res.status})`)
+    throw new Error(await parseErrorMessage(res, '保存に失敗しました'))
   }
 
-  const data = (await res.json()) as AttendanceRecord
-  return { data, isOfflineDemo: false }
+  return (await res.json()) as AttendanceRecord
 }
 
-export async function deleteAttendance(id: number): Promise<ApiResult<void>> {
+export async function deleteAttendance(id: number): Promise<void> {
   let res: Response
   try {
     res = await fetch(`/api/attendances/${id}`, { method: 'DELETE' })
-    if (isBackendUnreachableResponse(res)) {
-      throw new Error('Backend unreachable')
-    }
   } catch {
-    const records = loadLocalRecords().filter((r) => r.id !== id)
-    saveLocalRecords(records)
-    return { data: undefined, isOfflineDemo: true }
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+  }
+
+  if (isBackendUnreachableResponse(res)) {
+    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
   }
 
   if (!res.ok) {
-    const errBody = (await res.json().catch(() => null)) as { message?: string } | null
-    throw new Error(errBody?.message || `削除に失敗しました (HTTP ${res.status})`)
+    throw new Error(await parseErrorMessage(res, '削除に失敗しました'))
   }
-  return { data: undefined, isOfflineDemo: false }
 }

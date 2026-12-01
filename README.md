@@ -62,5 +62,4 @@ npm install
 npm run dev
 ```
 
-ブラウザで `http://localhost:5173` を開きます。  
-（※ バックエンド未起動でも、ブラウザの `localStorage` を使ったローカルプレビューとして画面操作を試せます）
+ブラウザで `http://localhost:5173` を開きます。

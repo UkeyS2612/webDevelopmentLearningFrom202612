@@ -42,7 +42,7 @@ const currentMonth = ref(today.getMonth() + 1)
 const records = ref<AttendanceRecord[]>([])
 const loading = ref(false)
 const saving = ref(false)
-const isOfflineDemo = ref(false)
+const apiConnected = ref(true)
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
 const pendingSelectDate = ref<string | null>(null)
@@ -87,14 +87,17 @@ function showToast(msg: string, type: 'success' | 'error' = 'success') {
 async function loadMonth() {
   loading.value = true
   try {
-    const res = await fetchMonthlyAttendances(currentYear.value, currentMonth.value)
-    records.value = res.data
-    isOfflineDemo.value = res.isOfflineDemo
+    records.value = await fetchMonthlyAttendances(currentYear.value, currentMonth.value)
+    apiConnected.value = true
     if (pendingSelectDate.value) {
       const target = pendingSelectDate.value
       pendingSelectDate.value = null
       selectDate(target)
     }
+  } catch (err) {
+    apiConnected.value = false
+    records.value = []
+    showToast(err instanceof Error ? err.message : '勤怠データの取得に失敗しました', 'error')
   } finally {
     loading.value = false
   }
@@ -281,10 +284,10 @@ async function handleSave() {
   const wasUpdate = Boolean(form.id)
   saving.value = true
   try {
-    const res = await saveAttendance({ ...form })
-    isOfflineDemo.value = res.isOfflineDemo
+    const saved = await saveAttendance({ ...form })
+    apiConnected.value = true
     await loadMonth()
-    selectDate(res.data.workDate)
+    selectDate(saved.workDate)
     showToast(`${form.workDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`)
   } catch (err) {
     if (err instanceof OptimisticLockError) {
@@ -303,8 +306,8 @@ async function handleDelete() {
   if (!form.id) return
   saving.value = true
   try {
-    const res = await deleteAttendance(form.id)
-    isOfflineDemo.value = res.isOfflineDemo
+    await deleteAttendance(form.id)
+    apiConnected.value = true
     const targetDate = form.workDate
     await loadMonth()
     selectDate(targetDate)
@@ -378,16 +381,16 @@ function selectedDateLabel(dateStr: string): string {
       <div class="header-controls">
         <div
           class="status-pill"
-          :class="isOfflineDemo ? 'status-offline' : 'status-online'"
+          :class="apiConnected ? 'status-online' : 'status-offline'"
           :title="
-            isOfflineDemo
-              ? 'Spring Boot未起動のためブラウザ内(localStorage)で動作中'
-              : 'Spring Boot + PostgreSQL API 接続中'
+            apiConnected
+              ? 'Spring Boot + PostgreSQL API 接続中'
+              : 'Spring Boot API に接続できていません'
           "
         >
-          <WifiOff v-if="isOfflineDemo" :size="14" />
-          <Wifi v-else :size="14" />
-          <span>{{ isOfflineDemo ? 'ローカルプレビュー中' : 'API接続中' }}</span>
+          <Wifi v-if="apiConnected" :size="14" />
+          <WifiOff v-else :size="14" />
+          <span>{{ apiConnected ? 'API接続中' : 'API未接続' }}</span>
         </div>
 
         <div class="month-switcher">
