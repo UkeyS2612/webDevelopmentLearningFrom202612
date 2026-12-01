@@ -32,15 +32,25 @@ CREATE DATABASE kintai;
 接続情報（デフォルト）は `backend/src/main/resources/application.yml` に記載しています。必要に応じて環境に合わせて書き換えてください。
 テーブル (`attendance_records`) は起動時に `schema.sql` により自動作成されます。
 
-### 2. バックエンド起動 (Spring Boot + Gradle)
+### 2. バックエンド起動 (Spring Boot + Gradle Wrapper)
 
-> Java 21 以上が必要です。
+> Java 21 以上が必要です（Gradle 本体の事前インストールは不要です）。  
+> Windows で Java 21 が未導入の場合は、PowerShell で以下を実行してインストールし、ターミナルを開き直してください。
+>
+> ```powershell
+> winget install --id EclipseAdoptium.Temurin.21.JDK --accept-package-agreements --accept-source-agreements
+> ```
 
 ```bash
 cd backend
-gradle bootRun
+# Windows
+.\gradlew.bat bootRun
+
+# macOS / Linux
+./gradlew bootRun
 ```
 
+※ ビルドとテストのみ行う場合は `.\gradlew.bat build`（macOS / Linux は `./gradlew build`）を実行してください。  
 ※ IntelliJ IDEA などで `backend/build.gradle` を開いて `KintaiApplication` を実行してもOKです。  
 起動後、`http://localhost:8080/api/attendances` で待ち受けます。
 
