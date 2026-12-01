@@ -29,7 +29,7 @@
 CREATE DATABASE kintai;
 ```
 
-接続情報（デフォルト）は `backend/src/main/resources/application.yml` に記載しています。必要に応じて環境に合わせて書き換えてください。
+`backend/src/main/resources/application.yml.example` を `application.yml` にコピーし、必要に応じてローカルの接続情報に合わせて書き換えてください。
 テーブル (`attendance_records`) は起動時に `schema.sql` により自動作成されます。
 
 ### 2. バックエンド起動 (Spring Boot + Gradle Wrapper)

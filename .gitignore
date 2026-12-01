@@ -25,6 +25,9 @@ dist-ssr/
 *.local
 *.tsbuildinfo
 
+# Spring Boot local config
+backend/src/main/resources/application.yml
+
 # IDE
 .idea/
 *.iml
