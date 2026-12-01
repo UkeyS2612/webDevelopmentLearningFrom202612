@@ -4,19 +4,13 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.UserMapper">
 
-    <resultMap id="UserResultMap" type="com.webDevelopmentLearning.kintai.entity.User">
-        <id property="id" column="id" />
-        <result property="name" column="name" />
-        <result property="createdAt" column="created_at" />
-    </resultMap>
-
-    <select id="findAll" resultMap="UserResultMap">
+    <select id="findAll" resultType="User">
         SELECT id, name, created_at
         FROM users
         ORDER BY id ASC
     </select>
 
-    <select id="findById" resultMap="UserResultMap">
+    <select id="findById" resultType="User">
         SELECT id, name, created_at
         FROM users
         WHERE id = #{id}

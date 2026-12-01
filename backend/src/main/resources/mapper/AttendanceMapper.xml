@@ -4,22 +4,6 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.AttendanceMapper">
 
-    <resultMap id="AttendanceRecordResultMap" type="com.webDevelopmentLearning.kintai.entity.AttendanceRecord">
-        <id property="id" column="id" />
-        <result property="userId" column="user_id" />
-        <result property="workDate" column="work_date" />
-        <result property="startTime" column="start_time" />
-        <result property="endTime" column="end_time" />
-        <result property="endDate" column="end_date" />
-        <result property="breakMinutes" column="break_minutes" />
-        <result property="lateNightBreakMinutes" column="late_night_break_minutes" />
-        <result property="attendanceType" column="attendance_type" />
-        <result property="workLocationType" column="work_location_type" />
-        <result property="remarks" column="remarks" />
-        <result property="createdAt" column="created_at" />
-        <result property="updatedAt" column="updated_at" />
-    </resultMap>
-
     <sql id="SelectColumns">
         id,
         user_id,
@@ -36,7 +20,7 @@
         updated_at
     </sql>
 
-    <select id="findByDateRange" resultMap="AttendanceRecordResultMap">
+    <select id="findByDateRange" resultType="AttendanceRecord">
         SELECT <include refid="SelectColumns" />
         FROM attendance_records
         WHERE user_id = #{userId}
@@ -44,20 +28,20 @@
         ORDER BY work_date ASC
     </select>
 
-    <select id="findByWorkDate" resultMap="AttendanceRecordResultMap">
+    <select id="findByWorkDate" resultType="AttendanceRecord">
         SELECT <include refid="SelectColumns" />
         FROM attendance_records
         WHERE user_id = #{userId}
           AND work_date = #{workDate}
     </select>
 
-    <select id="findById" resultMap="AttendanceRecordResultMap">
+    <select id="findById" resultType="AttendanceRecord">
         SELECT <include refid="SelectColumns" />
         FROM attendance_records
         WHERE id = #{id}
     </select>
 
-    <insert id="insert" parameterType="com.webDevelopmentLearning.kintai.entity.AttendanceRecord"
+    <insert id="insert" parameterType="AttendanceRecord"
             useGeneratedKeys="true" keyProperty="id">
         INSERT INTO attendance_records (
             user_id,
@@ -88,7 +72,7 @@
         )
     </insert>
 
-    <update id="updateWithOptimisticLock" parameterType="com.webDevelopmentLearning.kintai.entity.AttendanceRecord">
+    <update id="updateWithOptimisticLock" parameterType="AttendanceRecord">
         UPDATE attendance_records
         SET
             work_date = #{workDate},
