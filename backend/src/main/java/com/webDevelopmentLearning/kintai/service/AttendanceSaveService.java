@@ -1,5 +1,6 @@
 package com.webDevelopmentLearning.kintai.service;
 
+import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
@@ -36,9 +37,7 @@ public class AttendanceSaveService {
         normalizeDefaults(record);
         validate(record);
         if (attendanceMapper.findByWorkDate(record.getUserId(), record.getWorkDate()) != null) {
-            throw new OptimisticLockConflictException(
-                    "この日付のデータは既に登録されています。画面を再読み込みしてください。"
-            );
+            throw new OptimisticLockConflictException(ErrorMessages.WORK_DATE_ALREADY_EXISTS);
         }
         attendanceMapper.insert(record);
         return attendanceMapper.findById(record.getId());
@@ -46,7 +45,7 @@ public class AttendanceSaveService {
 
     public AttendanceRecord update(Long id, AttendanceRecord record) {
         if (record.getUpdatedAt() == null) {
-            throw new IllegalArgumentException("排他制御キー (updatedAt) が指定されていません。");
+            throw new IllegalArgumentException(ErrorMessages.OPTIMISTIC_LOCK_KEY_MISSING);
         }
         normalizeDefaults(record);
         validate(record);
@@ -54,9 +53,7 @@ public class AttendanceSaveService {
 
         int updatedRows = attendanceMapper.updateWithOptimisticLock(record);
         if (updatedRows == 0) {
-            throw new OptimisticLockConflictException(
-                    "他の操作によりデータが更新または削除されています。最新データを再取得してください。"
-            );
+            throw new OptimisticLockConflictException(ErrorMessages.OPTIMISTIC_LOCK_CONFLICT);
         }
         return attendanceMapper.findById(id);
     }
@@ -79,31 +76,31 @@ public class AttendanceSaveService {
 
     private void validate(AttendanceRecord record) {
         if (record.getUserId() == null) {
-            throw new IllegalArgumentException("ユーザーは必須です。");
+            throw new IllegalArgumentException(ErrorMessages.USER_REQUIRED);
         }
         if (userMapper.findById(record.getUserId()) == null) {
-            throw new IllegalArgumentException("指定されたユーザーが存在しません。");
+            throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
         if (record.getWorkDate() == null) {
-            throw new IllegalArgumentException("勤務日は必須です。");
+            throw new IllegalArgumentException(ErrorMessages.WORK_DATE_REQUIRED);
         }
         if (record.getAttendanceType() == null || !VALID_ATTENDANCE_TYPES.contains(record.getAttendanceType())) {
-            throw new IllegalArgumentException("勤怠区分が不正です。");
+            throw new IllegalArgumentException(ErrorMessages.INVALID_ATTENDANCE_TYPE);
         }
         if (record.getWorkLocationType() == null || !VALID_WORK_LOCATION_TYPES.contains(record.getWorkLocationType())) {
-            throw new IllegalArgumentException("在宅区分が不正です。");
+            throw new IllegalArgumentException(ErrorMessages.INVALID_WORK_LOCATION_TYPE);
         }
         if (record.getBreakMinutes() < 0 || record.getLateNightBreakMinutes() < 0) {
-            throw new IllegalArgumentException("休憩時間は 0 以上で指定してください。");
+            throw new IllegalArgumentException(ErrorMessages.NEGATIVE_BREAK_MINUTES);
         }
         if (record.getEndDate().isBefore(record.getWorkDate())) {
-            throw new IllegalArgumentException("終了日は勤務日以降の日付を指定してください。");
+            throw new IllegalArgumentException(ErrorMessages.END_DATE_BEFORE_WORK_DATE);
         }
         if (record.getStartTime() != null && record.getEndTime() != null) {
             LocalDateTime start = LocalDateTime.of(record.getWorkDate(), record.getStartTime());
             LocalDateTime end = LocalDateTime.of(record.getEndDate(), record.getEndTime());
             if (end.isBefore(start)) {
-                throw new IllegalArgumentException("終了時刻は開始時刻以降を指定してください。");
+                throw new IllegalArgumentException(ErrorMessages.END_TIME_BEFORE_START_TIME);
             }
         }
     }

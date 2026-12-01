@@ -36,6 +36,7 @@ import {
   fetchUsers,
   saveAttendance,
 } from './api/attendanceApi'
+import { ERROR_MESSAGES } from './constants/errorMessages'
 
 const today = new Date()
 const todayStr = formatDate(today)
@@ -109,7 +110,7 @@ async function loadMonth() {
     apiConnected.value = false
     records.value = []
     pendingSelectDate.value = null
-    showToast(err instanceof Error ? err.message : '勤怠データの取得に失敗しました', 'error')
+    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_ATTENDANCES_FAILED, 'error')
   } finally {
     loading.value = false
   }
@@ -124,7 +125,7 @@ onMounted(async () => {
     }
   } catch (err) {
     apiConnected.value = false
-    showToast(err instanceof Error ? err.message : 'ユーザー一覧の取得に失敗しました', 'error')
+    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED, 'error')
   }
 })
 
@@ -322,7 +323,7 @@ async function handleSave() {
       selectDate(form.workDate)
       showToast(err.message, 'error')
     } else {
-      showToast(err instanceof Error ? err.message : '保存に失敗しました', 'error')
+      showToast(err instanceof Error ? err.message : ERROR_MESSAGES.SAVE_FAILED, 'error')
     }
   } finally {
     saving.value = false
@@ -340,7 +341,7 @@ async function handleDelete() {
     selectDate(targetDate)
     showToast(`${targetDate} の勤怠を削除しました`)
   } catch (err) {
-    showToast(err instanceof Error ? err.message : '削除に失敗しました', 'error')
+    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.DELETE_FAILED, 'error')
   } finally {
     saving.value = false
   }

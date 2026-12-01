@@ -1,3 +1,4 @@
+import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { AttendanceRecord, User } from '../types/attendance'
 
 export class OptimisticLockError extends Error {
@@ -21,22 +22,26 @@ async function parseErrorMessage(res: Response, fallback: string): Promise<strin
   return errBody?.message || `${fallback} (HTTP ${res.status})`
 }
 
-export async function fetchUsers(): Promise<User[]> {
+async function requestApi(url: string, init?: RequestInit): Promise<Response> {
   let res: Response
   try {
-    res = await fetch('/api/users')
+    res = await fetch(url, init)
   } catch {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+    throw new Error(ERROR_MESSAGES.BACKEND_UNREACHABLE)
   }
 
   if (isBackendUnreachableResponse(res)) {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
+    throw new Error(ERROR_MESSAGES.BACKEND_UNREACHABLE)
   }
 
+  return res
+}
+
+export async function fetchUsers(): Promise<User[]> {
+  const res = await requestApi('/api/users')
   if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, 'ユーザー一覧の取得に失敗しました'))
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.FETCH_USERS_FAILED))
   }
-
   return (await res.json()) as User[]
 }
 
@@ -45,21 +50,10 @@ export async function fetchMonthlyAttendances(
   year: number,
   month: number
 ): Promise<AttendanceRecord[]> {
-  let res: Response
-  try {
-    res = await fetch(`/api/attendances?userId=${userId}&year=${year}&month=${month}`)
-  } catch {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
-  }
-
-  if (isBackendUnreachableResponse(res)) {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
-  }
-
+  const res = await requestApi(`/api/attendances?userId=${userId}&year=${year}&month=${month}`)
   if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, '勤怠データの取得に失敗しました'))
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.FETCH_ATTENDANCES_FAILED))
   }
-
   return (await res.json()) as AttendanceRecord[]
 }
 
@@ -81,47 +75,28 @@ export async function saveAttendance(record: AttendanceRecord): Promise<Attendan
   const url = isUpdate ? `/api/attendances/${payload.id}` : '/api/attendances'
   const method = isUpdate ? 'PUT' : 'POST'
 
-  let res: Response
-  try {
-    res = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    })
-  } catch {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
-  }
-
-  if (isBackendUnreachableResponse(res)) {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
-  }
+  const res = await requestApi(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
 
   if (res.status === 409) {
     throw new OptimisticLockError(
-      await parseErrorMessage(res, '他の操作によりデータが更新または削除されています。')
+      await parseErrorMessage(res, ERROR_MESSAGES.OPTIMISTIC_LOCK_CONFLICT)
     )
   }
 
   if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, '保存に失敗しました'))
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.SAVE_FAILED))
   }
 
   return (await res.json()) as AttendanceRecord
 }
 
 export async function deleteAttendance(id: number): Promise<void> {
-  let res: Response
-  try {
-    res = await fetch(`/api/attendances/${id}`, { method: 'DELETE' })
-  } catch {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
-  }
-
-  if (isBackendUnreachableResponse(res)) {
-    throw new Error('バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。')
-  }
-
+  const res = await requestApi(`/api/attendances/${id}`, { method: 'DELETE' })
   if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, '削除に失敗しました'))
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.DELETE_FAILED))
   }
 }
