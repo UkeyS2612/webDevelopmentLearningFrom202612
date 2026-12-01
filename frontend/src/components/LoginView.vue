@@ -57,7 +57,7 @@ async function handleSubmit() {
               v-model="loginId"
               type="text"
               autocomplete="username"
-              placeholder="例: admin"
+              placeholder="ログインIDを入力"
               required
             />
           </div>
@@ -82,10 +82,6 @@ async function handleSubmit() {
           <span>{{ submitting ? 'ログイン中...' : 'ログイン' }}</span>
         </button>
       </form>
-
-      <div class="login-hint">
-        初期アカウント: <code>admin</code> / <code>user</code>（初期パスワード: <code>pass1234</code>）
-      </div>
     </div>
   </div>
 </template>
@@ -224,22 +220,5 @@ async function handleSubmit() {
 .login-submit:disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.login-hint {
-  margin-top: 18px;
-  padding-top: 14px;
-  border-top: 1px solid var(--border);
-  font-size: 12px;
-  color: var(--text-secondary);
-  text-align: center;
-}
-
-.login-hint code {
-  background: var(--accent-soft);
-  color: var(--accent);
-  padding: 2px 6px;
-  border-radius: 6px;
-  font-weight: 600;
 }
 </style>
