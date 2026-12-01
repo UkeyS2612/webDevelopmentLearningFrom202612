@@ -9,21 +9,26 @@ import java.util.List;
 @Mapper
 public interface UserMapper {
 
-    List<User> findAll();
+    List<User> findAll(@Param("cryptoKey") String cryptoKey);
 
-    User findById(@Param("id") Long id);
+    List<User> findByPrefixHmac(
+            @Param("prefixHmac") String prefixHmac,
+            @Param("cryptoKey") String cryptoKey
+    );
 
-    User findByLoginId(@Param("loginId") String loginId);
+    User findById(@Param("id") Long id, @Param("cryptoKey") String cryptoKey);
 
-    User findByName(@Param("name") String name);
+    User findByLoginId(@Param("loginId") String loginId, @Param("cryptoKey") String cryptoKey);
+
+    User findByNameHmac(@Param("nameHmac") String nameHmac, @Param("cryptoKey") String cryptoKey);
 
     int countAll();
 
     int countAttendancesByUserId(@Param("userId") Long userId);
 
-    int insert(User user);
+    int insert(@Param("user") User user, @Param("cryptoKey") String cryptoKey);
 
-    int update(User user);
+    int update(@Param("user") User user, @Param("cryptoKey") String cryptoKey);
 
     int deleteById(@Param("id") Long id);
 }

@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.time.LocalDate;
@@ -29,6 +30,9 @@ class AttendanceSaveServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Spy
+    private CryptoService cryptoService = new CryptoService("kintai-dev-secret-key", "kintai-dev-hmac-key");
+
     @InjectMocks
     private AttendanceSaveService service;
 
@@ -43,7 +47,7 @@ class AttendanceSaveServiceTest {
         validRecord.setEndTime(LocalTime.of(18, 0));
         validRecord.setAttendanceType("通常勤務");
         validRecord.setWorkLocationType("出社");
-        lenient().when(userMapper.findById(1L)).thenReturn(new User());
+        lenient().when(userMapper.findById(1L, "kintai-dev-secret-key")).thenReturn(new User());
     }
 
     @Test
@@ -97,7 +101,7 @@ class AttendanceSaveServiceTest {
     @Test
     void create_throwsBadRequestWhenUserDoesNotExist() {
         validRecord.setUserId(999L);
-        when(userMapper.findById(999L)).thenReturn(null);
+        when(userMapper.findById(999L, "kintai-dev-secret-key")).thenReturn(null);
 
         assertThrows(IllegalArgumentException.class, () -> service.create(validRecord));
         verify(attendanceMapper, never()).insert(any());

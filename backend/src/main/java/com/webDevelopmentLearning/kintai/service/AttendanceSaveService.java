@@ -29,6 +29,7 @@ public class AttendanceSaveService {
 
     private final AttendanceMapper attendanceMapper;
     private final UserMapper userMapper;
+    private final CryptoService cryptoService;
 
     public AttendanceRecord create(AttendanceRecord record) {
         normalizeDefaults(record);
@@ -75,7 +76,7 @@ public class AttendanceSaveService {
         if (record.getUserId() == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_REQUIRED);
         }
-        if (userMapper.findById(record.getUserId()) == null) {
+        if (userMapper.findById(record.getUserId(), cryptoService.getCryptoKey()) == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
         if (record.getWorkDate() == null) {

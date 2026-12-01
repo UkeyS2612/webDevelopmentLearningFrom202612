@@ -14,6 +14,7 @@ import {
   Menu,
   Moon,
   Save,
+  Shield,
   Sparkles,
   Trash2,
   User as UserIcon,
@@ -30,6 +31,7 @@ import {
   normalizeTime,
   type AttendanceRecord,
   type AttendanceType,
+  type RoleGroup,
   type User,
   type WorkLocationType,
 } from './types/attendance'
@@ -38,11 +40,13 @@ import {
   deleteAttendance,
   fetchCurrentUser,
   fetchMonthlyAttendances,
+  fetchRoleGroups,
   fetchUsers,
   logout,
   saveAttendance,
 } from './api/attendanceApi'
 import LoginView from './components/LoginView.vue'
+import RoleGroupMasterView from './components/RoleGroupMasterView.vue'
 import UserMasterView from './components/UserMasterView.vue'
 import { ERROR_MESSAGES } from './constants/errorMessages'
 
@@ -51,11 +55,13 @@ const todayStr = formatDate(today)
 
 const authChecked = ref(false)
 const loggedInUser = ref<User | null>(null)
-const activeView = ref<'attendance' | 'users'>('attendance')
+const activeView = ref<'attendance' | 'users' | 'roles'>('attendance')
+const canViewAll = computed(() => Boolean(loggedInUser.value?.canViewAll))
 
 const currentYear = ref(today.getFullYear())
 const currentMonth = ref(today.getMonth() + 1)
 const users = ref<User[]>([])
+const roleGroups = ref<RoleGroup[]>([])
 const selectedUserId = ref<number | null>(null)
 const records = ref<AttendanceRecord[]>([])
 const loading = ref(false)
@@ -161,12 +167,16 @@ async function loadUsers(preferredUserId?: number) {
   }
 }
 
+async function loadRoleGroups() {
+  roleGroups.value = await fetchRoleGroups()
+}
+
 async function handleLoggedIn(user: User) {
   loggedInUser.value = user
   activeView.value = 'attendance'
   try {
     pendingSelectDate.value = todayStr
-    await loadUsers(user.id)
+    await Promise.all([loadUsers(user.id), loadRoleGroups()])
   } catch (err) {
     apiConnected.value = false
     showToast(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED, 'error')
@@ -177,6 +187,7 @@ async function handleLogout() {
   await logout().catch(() => undefined)
   loggedInUser.value = null
   users.value = []
+  roleGroups.value = []
   selectedUserId.value = null
   records.value = []
   closeSidebar()
@@ -190,6 +201,11 @@ async function handleUsersUpdated() {
       loggedInUser.value = updatedSelf
     }
   }
+}
+
+async function handleRoleGroupsUpdated() {
+  await loadRoleGroups()
+  await handleUsersUpdated()
 }
 
 onMounted(async () => {
@@ -511,6 +527,7 @@ function selectedDateLabel(dateStr: string): string {
               <span>月次勤務表</span>
             </button>
             <button
+              v-if="canViewAll"
               class="drawer-nav-item"
               :class="{ active: activeView === 'users' }"
               type="button"
@@ -518,6 +535,16 @@ function selectedDateLabel(dateStr: string): string {
             >
               <Users :size="16" />
               <span>社員マスター</span>
+            </button>
+            <button
+              v-if="canViewAll"
+              class="drawer-nav-item"
+              :class="{ active: activeView === 'roles' }"
+              type="button"
+              @click="() => { activeView = 'roles'; closeSidebar() }"
+            >
+              <Shield :size="16" />
+              <span>権限グループマスター</span>
             </button>
             <button
               class="drawer-nav-item"
@@ -539,7 +566,7 @@ function selectedDateLabel(dateStr: string): string {
             </div>
           </div>
 
-          <div class="drawer-section">
+          <div v-if="canViewAll" class="drawer-section">
             <div class="drawer-section-title">表示ユーザー切り替え</div>
             <button
               v-for="u in users"
@@ -557,7 +584,7 @@ function selectedDateLabel(dateStr: string): string {
           <div class="drawer-footer">
             <div class="drawer-summary-row">
               <span>ログイン中</span>
-              <strong>{{ loggedInUser.name }}</strong>
+              <strong>{{ loggedInUser.name }}（{{ loggedInUser.roleGroupName }}）</strong>
             </div>
             <div class="drawer-summary-row">
               <span>表示中の出勤日数</span>
@@ -639,7 +666,7 @@ function selectedDateLabel(dateStr: string): string {
             <span>今日</span>
           </button>
 
-          <div class="user-switcher">
+          <div v-if="canViewAll" class="user-switcher">
             <UserIcon :size="15" class="user-switcher-icon" />
             <select
               v-model="selectedUserId"
@@ -651,6 +678,10 @@ function selectedDateLabel(dateStr: string): string {
                 {{ u.name }}
               </option>
             </select>
+          </div>
+          <div v-else class="user-readonly-pill" title="一般権限のため本人のみ表示">
+            <UserIcon :size="15" class="user-switcher-icon" />
+            <span>{{ loggedInUser.name }}</span>
           </div>
         </template>
 
@@ -972,9 +1003,17 @@ function selectedDateLabel(dateStr: string): string {
     </template>
 
     <UserMasterView
-      v-else
+      v-else-if="activeView === 'users' && canViewAll"
       :users="users"
+      :role-groups="roleGroups"
       @updated="handleUsersUpdated"
+      @toast="showToast"
+    />
+
+    <RoleGroupMasterView
+      v-else-if="activeView === 'roles' && canViewAll"
+      :role-groups="roleGroups"
+      @updated="handleRoleGroupsUpdated"
       @toast="showToast"
     />
   </div>
@@ -1403,6 +1442,19 @@ function selectedDateLabel(dateStr: string): string {
   cursor: pointer;
   outline: none;
   padding-right: 4px;
+}
+
+.user-readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* KPI Grid */

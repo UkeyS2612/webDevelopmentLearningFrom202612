@@ -4,28 +4,54 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.UserMapper">
 
+    <sql id="SelectColumns">
+        u.id,
+        pgp_sym_decrypt(u.name_encrypted, #{cryptoKey}) AS name,
+        u.name_hmac,
+        u.name_prefix_hmac,
+        u.login_id,
+        u.password_hash,
+        u.role_group_id,
+        rg.code AS role_group_code,
+        rg.name AS role_group_name,
+        rg.can_view_all AS can_view_all,
+        u.created_at
+    </sql>
+
+    <sql id="FromWithRole">
+        FROM users u
+        INNER JOIN role_groups rg ON u.role_group_id = rg.id
+    </sql>
+
     <select id="findAll" resultType="User">
-        SELECT id, name, login_id, password_hash, created_at
-        FROM users
-        ORDER BY id ASC
+        SELECT <include refid="SelectColumns" />
+        <include refid="FromWithRole" />
+        ORDER BY u.id ASC
+    </select>
+
+    <select id="findByPrefixHmac" resultType="User">
+        SELECT <include refid="SelectColumns" />
+        <include refid="FromWithRole" />
+        WHERE u.name_prefix_hmac = #{prefixHmac}
+        ORDER BY u.id ASC
     </select>
 
     <select id="findById" resultType="User">
-        SELECT id, name, login_id, password_hash, created_at
-        FROM users
-        WHERE id = #{id}
+        SELECT <include refid="SelectColumns" />
+        <include refid="FromWithRole" />
+        WHERE u.id = #{id}
     </select>
 
     <select id="findByLoginId" resultType="User">
-        SELECT id, name, login_id, password_hash, created_at
-        FROM users
-        WHERE login_id = #{loginId}
+        SELECT <include refid="SelectColumns" />
+        <include refid="FromWithRole" />
+        WHERE u.login_id = #{loginId}
     </select>
 
-    <select id="findByName" resultType="User">
-        SELECT id, name, login_id, password_hash, created_at
-        FROM users
-        WHERE name = #{name}
+    <select id="findByNameHmac" resultType="User">
+        SELECT <include refid="SelectColumns" />
+        <include refid="FromWithRole" />
+        WHERE u.name_hmac = #{nameHmac}
     </select>
 
     <select id="countAll" resultType="int">
@@ -39,20 +65,31 @@
         WHERE user_id = #{userId}
     </select>
 
-    <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="id">
-        INSERT INTO users (name, login_id, password_hash, created_at)
-        VALUES (#{name}, #{loginId}, #{passwordHash}, CURRENT_TIMESTAMP)
+    <insert id="insert" useGeneratedKeys="true" keyProperty="user.id">
+        INSERT INTO users (name_encrypted, name_hmac, name_prefix_hmac, login_id, password_hash, role_group_id, created_at)
+        VALUES (
+            pgp_sym_encrypt(#{user.name}, #{cryptoKey}),
+            #{user.nameHmac},
+            #{user.namePrefixHmac},
+            #{user.loginId},
+            #{user.passwordHash},
+            #{user.roleGroupId},
+            CURRENT_TIMESTAMP
+        )
     </insert>
 
-    <update id="update" parameterType="User">
+    <update id="update">
         UPDATE users
         SET
-            name = #{name},
-            login_id = #{loginId}
-            <if test="passwordHash != null">
-                , password_hash = #{passwordHash}
+            name_encrypted = pgp_sym_encrypt(#{user.name}, #{cryptoKey}),
+            name_hmac = #{user.nameHmac},
+            name_prefix_hmac = #{user.namePrefixHmac},
+            login_id = #{user.loginId},
+            role_group_id = #{user.roleGroupId}
+            <if test="user.passwordHash != null">
+                , password_hash = #{user.passwordHash}
             </if>
-        WHERE id = #{id}
+        WHERE id = #{user.id}
     </update>
 
     <delete id="deleteById">

@@ -9,4 +9,7 @@ export const ERROR_MESSAGES = {
   LOGIN_FAILED: 'ログインに失敗しました',
   USER_SAVE_FAILED: '社員情報の保存に失敗しました',
   USER_DELETE_FAILED: '社員の削除に失敗しました',
+  FETCH_ROLE_GROUPS_FAILED: '権限グループ一覧の取得に失敗しました',
+  ROLE_GROUP_SAVE_FAILED: '権限グループの保存に失敗しました',
+  ROLE_GROUP_DELETE_FAILED: '権限グループの削除に失敗しました',
 } as const

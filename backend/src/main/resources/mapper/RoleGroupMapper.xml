@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper">
+
+    <select id="findAll" resultType="RoleGroup">
+        SELECT id, code, name, can_view_all, created_at
+        FROM role_groups
+        ORDER BY id ASC
+    </select>
+
+    <select id="findById" resultType="RoleGroup">
+        SELECT id, code, name, can_view_all, created_at
+        FROM role_groups
+        WHERE id = #{id}
+    </select>
+
+    <select id="findByCode" resultType="RoleGroup">
+        SELECT id, code, name, can_view_all, created_at
+        FROM role_groups
+        WHERE code = #{code}
+    </select>
+
+    <select id="findByName" resultType="RoleGroup">
+        SELECT id, code, name, can_view_all, created_at
+        FROM role_groups
+        WHERE name = #{name}
+    </select>
+
+    <select id="countUsersByRoleGroupId" resultType="int">
+        SELECT COUNT(*)
+        FROM users
+        WHERE role_group_id = #{roleGroupId}
+    </select>
+
+    <insert id="insert" parameterType="RoleGroup" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO role_groups (code, name, can_view_all, created_at)
+        VALUES (#{code}, #{name}, #{canViewAll}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="update" parameterType="RoleGroup">
+        UPDATE role_groups
+        SET
+            code = #{code},
+            name = #{name},
+            can_view_all = #{canViewAll}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM role_groups
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

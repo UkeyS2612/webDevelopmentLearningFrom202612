@@ -22,10 +22,12 @@
 - ヘッダーおよびサイドメニューから `POST /api/auth/logout` でログアウトできる。
 
 ### 2.1 ヘッダー・サイドメニュー
-- **サイドメニュー（ハンバーガーボタン）**: ヘッダー左端のハンバーガーボタンからスライド式のサイドメニューを開閉できる（背景クリック・閉じるボタン・`Esc` キーで閉じる）。メニュー内から「月次勤務表」「社員マスター」の画面切替、今月/前月/翌月移動、表示ユーザー切替、ログアウトが可能。
+- **サイドメニュー（ハンバーガーボタン）**: ヘッダー左端のハンバーガーボタンからスライド式のサイドメニューを開閉できる（背景クリック・閉じるボタン・`Esc` キーで閉じる）。
+  - 管理者（`canViewAll = true`）は「月次勤務表」「社員マスター」「権限グループマスター」「表示ユーザー切り替え」が利用できる。
+  - 一般（`canViewAll = false`）は「月次勤務表」「今月・今日へ移動」「ログアウト」のみ表示される。
 - **接続状態インジケータ**: バックエンド API 接続成功時は「API接続中」、未起動・通信不可時は「API未接続」を表示する。
 - **月切替**: 前月 (`<`) / 翌月 (`>`) ボタン、および「今日」ボタンで表示対象年月を切り替える。
-- **ユーザー切替**: ヘッダー右端のプルダウンで対象ユーザー（初期データ: `管理太郎`、`一般花子`）を切り替え、ユーザーごとの月次勤務表を表示・登録する。
+- **ユーザー表示 / 切替**: 管理者（`canViewAll = true`）にはヘッダー右端にユーザー切替プルダウンを表示し、一般（`canViewAll = false`）にはプルダウンを出さず本人名のテキストバッジのみを表示する。
 
 ### 2.2 月次 KPI サマリー
 表示中の月次データから以下を自動集計する。
@@ -51,9 +53,9 @@
   - 選択日のレコードが存在しない場合は新規登録 (`POST`)、存在する場合は更新 (`PUT`)・削除 (`DELETE`) を行う。
   - 操作結果はトースト通知で表示する。
 
-### 2.5 社員マスター画面
-- サイドメニューの「社員マスター」から切り替えられる（`UserMasterView.vue`）。
-- 社員一覧（ID・氏名・ログインID・登録日）の表示、新規登録（氏名・ログインID・パスワード必須）、編集（パスワード空欄時は既存維持）、削除（最後の1名・勤怠データが存在する社員は削除不可）を行える。
+### 2.6 権限グループマスター画面（管理者のみ）
+- サイドメニューの「権限グループマスター」から切り替えられる（`RoleGroupMasterView.vue`）。
+- 権限グループ（初期値: `ADMIN` / `管理者`・全体閲覧、`GENERAL` / `一般`・本人のみ）の一覧表示、新規登録、編集、削除を行える（初期グループ `ADMIN` / `GENERAL` および社員に割り当て済みのグループは削除不可）。
 
 ---
 
@@ -61,14 +63,27 @@
 
 起動時に `backend/src/main/resources/schema.sql` により作成される（`spring.sql.init.mode: always`）。
 
+### `role_groups` テーブル
+
+| カラム名 | 型 | 制約 | 説明 |
+| --- | --- | --- | --- |
+| `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
+| `code` | `VARCHAR(30)` | `NOT NULL UNIQUE` | 権限コード（初期値: `ADMIN`, `GENERAL`） |
+| `name` | `VARCHAR(50)` | `NOT NULL UNIQUE` | 権限グループ名（初期値: `管理者`, `一般`） |
+| `can_view_all` | `BOOLEAN` | `NOT NULL DEFAULT FALSE` | 全社員の勤務表・マスター閲覧/管理可否 |
+| `created_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 作成日時 |
+
 ### `users` テーブル
 
 | カラム名 | 型 | 制約 | 説明 |
 | --- | --- | --- | --- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
-| `name` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ユーザー名（初期値: `管理太郎`, `一般花子`） |
+| `name_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化した氏名（初期値: `管理太郎`, `一般花子`） |
+| `name_hmac` | `VARCHAR(64)` | `NOT NULL UNIQUE` | 氏名全文の `HMAC-SHA256`（重複チェック用） |
+| `name_prefix_hmac` | `VARCHAR(64)` | `NOT NULL` | 氏名先頭2文字の `HMAC-SHA256`（ブラインドインデックス検索用） |
 | `login_id` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ログインID（初期値: `admin`, `user`） |
 | `password_hash` | `VARCHAR(255)` | `NULL` 可（起動時補完） | BCrypt ハッシュ化パスワード（初期値 `pass1234`） |
+| `role_group_id` | `BIGINT` | `NOT NULL REFERENCES role_groups(id)` | 権限グループID（`admin`: `ADMIN`, `user`: `GENERAL`） |
 | `created_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 作成日時 |
 
 ### `attendance_records` テーブル

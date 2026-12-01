@@ -49,4 +49,23 @@ public final class ErrorMessages {
             "勤怠データが登録されている社員は削除できません。";
     public static final String CANNOT_DELETE_LAST_USER =
             "最後の1名の社員は削除できません。";
+
+    public static final String FORBIDDEN =
+            "この操作を実行する権限がありません。";
+    public static final String ROLE_GROUP_REQUIRED =
+            "権限グループは必須です。";
+    public static final String ROLE_GROUP_NOT_FOUND =
+            "指定された権限グループが存在しません。";
+    public static final String ROLE_GROUP_CODE_REQUIRED =
+            "権限グループコードは必須です。";
+    public static final String ROLE_GROUP_NAME_REQUIRED =
+            "権限グループ名は必須です。";
+    public static final String ROLE_GROUP_CODE_ALREADY_EXISTS =
+            "この権限グループコードは既に使用されています。";
+    public static final String ROLE_GROUP_NAME_ALREADY_EXISTS =
+            "この権限グループ名は既に登録されています。";
+    public static final String ROLE_GROUP_IN_USE =
+            "社員に割り当てられている権限グループは削除できません。";
+    public static final String ROLE_GROUP_SYSTEM_PROTECTED =
+            "初期権限グループ（管理者・一般）は削除できません。";
 }

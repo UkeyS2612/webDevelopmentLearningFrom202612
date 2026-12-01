@@ -7,4 +7,5 @@ public class UserSaveRequest {
     private String name;
     private String loginId;
     private String password;
+    private Long roleGroupId;
 }

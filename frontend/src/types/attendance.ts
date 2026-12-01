@@ -8,10 +8,28 @@ export type AttendanceType =
 
 export type WorkLocationType = '出社' | '在宅' | '外出'
 
+export interface RoleGroup {
+  id: number
+  code: string
+  name: string
+  canViewAll: boolean
+  createdAt?: string
+}
+
+export interface RoleGroupSavePayload {
+  code: string
+  name: string
+  canViewAll: boolean
+}
+
 export interface User {
   id: number
   name: string
   loginId: string
+  roleGroupId: number
+  roleGroupCode: string
+  roleGroupName: string
+  canViewAll: boolean
   createdAt?: string
 }
 
@@ -19,6 +37,7 @@ export interface UserSavePayload {
   name: string
   loginId: string
   password?: string
+  roleGroupId: number
 }
 
 export interface LoginPayload {

@@ -1,8 +1,10 @@
 package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
+import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -15,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -23,39 +26,53 @@ class UserServiceTest {
     @Mock
     private UserMapper userMapper;
 
+    @Mock
+    private RoleGroupMapper roleGroupMapper;
+
     @Spy
     private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
+
+    @Spy
+    private CryptoService cryptoService = new CryptoService("kintai-dev-secret-key", "kintai-dev-hmac-key");
 
     @InjectMocks
     private UserService userService;
 
     @Test
-    void create_encodesPasswordAndInserts() {
+    void create_encodesPasswordAndComputesHmac() {
         UserSaveRequest req = new UserSaveRequest();
         req.setName("テスト太郎");
         req.setLoginId("taro");
         req.setPassword("secret123");
+        req.setRoleGroupId(2L);
 
-        when(userMapper.findByName("テスト太郎")).thenReturn(null);
-        when(userMapper.findByLoginId("taro")).thenReturn(null);
+        when(roleGroupMapper.findById(2L)).thenReturn(new RoleGroup());
+        when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(null);
+        when(userMapper.findByLoginId("taro", "kintai-dev-secret-key")).thenReturn(null);
         doAnswer(inv -> {
             User u = inv.getArgument(0);
             u.setId(10L);
             return 1;
-        }).when(userMapper).insert(any(User.class));
-        when(userMapper.findById(10L)).thenAnswer(inv -> {
+        }).when(userMapper).insert(any(User.class), eq("kintai-dev-secret-key"));
+        when(userMapper.findById(10L, "kintai-dev-secret-key")).thenAnswer(inv -> {
             User u = new User();
             u.setId(10L);
             u.setName("テスト太郎");
             u.setLoginId("taro");
+            u.setRoleGroupId(2L);
             return u;
         });
 
         User created = userService.create(req);
         assertEquals(10L, created.getId());
         verify(userMapper).insert(argThat(u ->
-                u.getPasswordHash() != null && passwordEncoder.matches("secret123", u.getPasswordHash())
-        ));
+                u.getPasswordHash() != null
+                        && passwordEncoder.matches("secret123", u.getPasswordHash())
+                        && u.getNameHmac() != null && u.getNameHmac().length() == 64
+                        && u.getNamePrefixHmac() != null && u.getNamePrefixHmac().length() == 64
+                        && u.getNamePrefixHmac().equals(cryptoService.computePrefixHmac("テスト"))
+                        && Long.valueOf(2L).equals(u.getRoleGroupId())
+        ), eq("kintai-dev-secret-key"));
     }
 
     @Test
@@ -64,19 +81,27 @@ class UserServiceTest {
         req.setName("新規ユーザー");
         req.setLoginId("admin");
         req.setPassword("pass1234");
+        req.setRoleGroupId(2L);
 
         User existing = new User();
         existing.setId(1L);
-        when(userMapper.findByName("新規ユーザー")).thenReturn(null);
-        when(userMapper.findByLoginId("admin")).thenReturn(existing);
+        when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(null);
+        when(userMapper.findByLoginId("admin", "kintai-dev-secret-key")).thenReturn(existing);
 
         assertThrows(OptimisticLockConflictException.class, () -> userService.create(req));
-        verify(userMapper, never()).insert(any());
+        verify(userMapper, never()).insert(any(), anyString());
+    }
+
+    @Test
+    void findAll_queriesByPrefixHmacWhenPrefixGiven() {
+        userService.findAll("管理");
+        String expectedHmac = cryptoService.computePrefixHmac("管理");
+        verify(userMapper).findByPrefixHmac(expectedHmac, "kintai-dev-secret-key");
     }
 
     @Test
     void delete_throwsWhenUserHasAttendances() {
-        when(userMapper.findById(1L)).thenReturn(new User());
+        when(userMapper.findById(1L, "kintai-dev-secret-key")).thenReturn(new User());
         when(userMapper.countAll()).thenReturn(2);
         when(userMapper.countAttendancesByUserId(1L)).thenReturn(3);
 
