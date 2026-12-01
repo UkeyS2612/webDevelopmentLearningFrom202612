@@ -25,6 +25,7 @@ export interface RoleGroupSavePayload {
 export interface User {
   id: number
   name: string
+  nameKana: string
   loginId: string
   roleGroupId: number
   roleGroupCode: string
@@ -34,10 +35,11 @@ export interface User {
 }
 
 export interface UserSavePayload {
-  name: string
-  loginId: string
+  name?: string
+  nameKana?: string
+  loginId?: string
   password?: string
-  roleGroupId: number
+  roleGroupId?: number
 }
 
 export interface LoginPayload {

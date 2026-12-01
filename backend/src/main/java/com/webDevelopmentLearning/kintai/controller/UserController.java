@@ -50,6 +50,16 @@ public class UserController {
         return ResponseEntity.ok(userService.update(id, request));
     }
 
+    @PatchMapping("/{id}")
+    public ResponseEntity<User> patchUser(
+            @PathVariable Long id,
+            @RequestBody UserSaveRequest request,
+            HttpSession session
+    ) {
+        authService.requireAdmin(session);
+        return ResponseEntity.ok(userService.update(id, request));
+    }
+
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteUser(
             @PathVariable Long id,

@@ -98,7 +98,7 @@ export async function createUser(payload: UserSavePayload): Promise<User> {
 
 export async function updateUser(id: number, payload: UserSavePayload): Promise<User> {
   const res = await requestApi(`/api/users/${id}`, {
-    method: 'PUT',
+    method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload),
   })

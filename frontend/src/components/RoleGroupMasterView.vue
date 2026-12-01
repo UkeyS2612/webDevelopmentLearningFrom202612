@@ -6,17 +6,11 @@ import {
   deleteRoleGroup,
   updateRoleGroup,
 } from '../api/attendanceApi'
+import { useAppState } from '../composables/useAppState'
 import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { RoleGroup } from '../types/attendance'
 
-const props = defineProps<{
-  roleGroups: RoleGroup[]
-}>()
-
-const emit = defineEmits<{
-  (e: 'updated'): Promise<void> | void
-  (e: 'toast', message: string, type?: 'success' | 'error'): void
-}>()
+const { roleGroups, handleRoleGroupsUpdated, showToast } = useAppState()
 
 const saving = ref(false)
 const form = reactive<{
@@ -59,20 +53,19 @@ async function handleSave() {
         name: form.name,
         canViewAll: form.canViewAll,
       })
-      emit('toast', `権限グループ「${form.name}」を更新しました`, 'success')
+      showToast(`権限グループ「${form.name}」を更新しました`, 'success')
     } else {
       await createRoleGroup({
         code: form.code,
         name: form.name,
         canViewAll: form.canViewAll,
       })
-      emit('toast', `権限グループ「${form.name}」を登録しました`, 'success')
+      showToast(`権限グループ「${form.name}」を登録しました`, 'success')
     }
-    await emit('updated')
+    await handleRoleGroupsUpdated()
     resetForm()
   } catch (err) {
-    emit(
-      'toast',
+    showToast(
       err instanceof Error ? err.message : ERROR_MESSAGES.ROLE_GROUP_SAVE_FAILED,
       'error'
     )
@@ -87,12 +80,11 @@ async function handleDelete() {
   try {
     const targetName = form.name
     await deleteRoleGroup(form.id)
-    emit('toast', `権限グループ「${targetName}」を削除しました`, 'success')
-    await emit('updated')
+    showToast(`権限グループ「${targetName}」を削除しました`, 'success')
+    await handleRoleGroupsUpdated()
     resetForm()
   } catch (err) {
-    emit(
-      'toast',
+    showToast(
       err instanceof Error ? err.message : ERROR_MESSAGES.ROLE_GROUP_DELETE_FAILED,
       'error'
     )
@@ -116,7 +108,7 @@ function formatCreatedAt(val?: string): string {
           <Shield :size="18" />
           <h2>権限グループ一覧</h2>
         </div>
-        <span class="count-pill">{{ props.roleGroups.length }} 件</span>
+        <span class="count-pill">{{ roleGroups.length }} 件</span>
       </div>
 
       <div class="table-wrap">
@@ -132,7 +124,7 @@ function formatCreatedAt(val?: string): string {
           </thead>
           <tbody>
             <tr
-              v-for="rg in props.roleGroups"
+              v-for="rg in roleGroups"
               :key="rg.id"
               :class="{ selected: form.id === rg.id }"
               @click="selectRoleGroup(rg)"

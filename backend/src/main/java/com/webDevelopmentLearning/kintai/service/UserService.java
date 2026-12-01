@@ -18,6 +18,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserService {
 
+    private static final String HIRAGANA_PATTERN = "^[ぁ-んー]+$";
+
     private final UserMapper userMapper;
     private final RoleGroupMapper roleGroupMapper;
     private final PasswordEncoder passwordEncoder;
@@ -30,12 +32,16 @@ public class UserService {
         if (normalized.isEmpty()) {
             return userMapper.findAll(key);
         }
+        if (!normalized.matches(HIRAGANA_PATTERN)) {
+            throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_HIRAGANA_ONLY);
+        }
         String prefixHmac = cryptoService.computePrefixHmac(normalized);
         return userMapper.findByPrefixHmac(prefixHmac, key);
     }
 
     public User create(UserSaveRequest req) {
         String name = trimOrNull(req.getName());
+        String nameKana = normalizeHiraganaRequired(req.getNameKana());
         String loginId = trimOrNull(req.getLoginId());
         String password = req.getPassword();
 
@@ -47,8 +53,9 @@ public class UserService {
 
         User user = new User();
         user.setName(name);
+        user.setNameKana(nameKana);
         user.setNameHmac(nameHmac);
-        user.setNamePrefixHmac(cryptoService.computePrefixHmac(name));
+        user.setNamePrefixHmac(cryptoService.computePrefixHmac(nameKana));
         user.setLoginId(loginId);
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setRoleGroupId(req.getRoleGroupId());
@@ -63,21 +70,33 @@ public class UserService {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
 
-        String name = trimOrNull(req.getName());
-        String loginId = trimOrNull(req.getLoginId());
+        String rawName = trimOrNull(req.getName());
+        String rawNameKana = trimOrNull(req.getNameKana());
+        String rawLoginId = trimOrNull(req.getLoginId());
+        String rawPassword = req.getPassword() != null && !req.getPassword().isBlank() ? req.getPassword() : null;
+        Long rawRoleGroupId = req.getRoleGroupId();
+
+        if (rawName == null && rawNameKana == null && rawLoginId == null && rawPassword == null && rawRoleGroupId == null) {
+            throw new IllegalArgumentException(ErrorMessages.NO_UPDATE_FIELDS);
+        }
+
+        String name = rawName != null ? rawName : existing.getName();
+        String nameKana = rawNameKana != null ? validateHiragana(rawNameKana) : existing.getNameKana();
+        String loginId = rawLoginId != null ? rawLoginId : existing.getLoginId();
         String nameHmac = validateNameAndLoginId(name, loginId, id);
-        Long roleGroupId = req.getRoleGroupId() != null ? req.getRoleGroupId() : existing.getRoleGroupId();
+        Long roleGroupId = rawRoleGroupId != null ? rawRoleGroupId : existing.getRoleGroupId();
         validateRoleGroup(roleGroupId);
 
         User updated = new User();
         updated.setId(id);
         updated.setName(name);
+        updated.setNameKana(nameKana);
         updated.setNameHmac(nameHmac);
-        updated.setNamePrefixHmac(cryptoService.computePrefixHmac(name));
+        updated.setNamePrefixHmac(cryptoService.computePrefixHmac(nameKana));
         updated.setLoginId(loginId);
         updated.setRoleGroupId(roleGroupId);
-        if (req.getPassword() != null && !req.getPassword().isBlank()) {
-            updated.setPasswordHash(passwordEncoder.encode(req.getPassword()));
+        if (rawPassword != null) {
+            updated.setPasswordHash(passwordEncoder.encode(rawPassword));
         }
         userMapper.update(updated, key);
         return userMapper.findById(id, key);
@@ -123,6 +142,25 @@ public class UserService {
             throw new OptimisticLockConflictException(ErrorMessages.LOGIN_ID_ALREADY_EXISTS);
         }
         return nameHmac;
+    }
+
+    private String normalizeHiraganaRequired(String value) {
+        String trimmed = trimOrNull(value);
+        if (trimmed == null) {
+            throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_REQUIRED);
+        }
+        return validateHiragana(trimmed);
+    }
+
+    private String validateHiragana(String value) {
+        String normalized = cryptoService.normalize(value);
+        if (normalized.isEmpty()) {
+            throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_REQUIRED);
+        }
+        if (!normalized.matches(HIRAGANA_PATTERN)) {
+            throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_HIRAGANA_ONLY);
+        }
+        return normalized;
     }
 
     private String trimOrNull(String value) {

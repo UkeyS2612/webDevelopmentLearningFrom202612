@@ -37,6 +37,10 @@ public final class ErrorMessages {
             "ログインが必要です。";
     public static final String USER_NAME_REQUIRED =
             "氏名は必須です。";
+    public static final String USER_NAME_KANA_REQUIRED =
+            "ふりがな（ひらがな）は必須です。";
+    public static final String USER_NAME_KANA_HIRAGANA_ONLY =
+            "ふりがなはひらがなのみで入力してください。";
     public static final String LOGIN_ID_REQUIRED =
             "ログインIDは必須です。";
     public static final String PASSWORD_REQUIRED =
@@ -68,4 +72,6 @@ public final class ErrorMessages {
             "社員に割り当てられている権限グループは削除できません。";
     public static final String ROLE_GROUP_SYSTEM_PROTECTED =
             "初期権限グループ（管理者・一般）は削除できません。";
+    public static final String NO_UPDATE_FIELDS =
+            "修正後の項目を1つ以上入力してください。";
 }

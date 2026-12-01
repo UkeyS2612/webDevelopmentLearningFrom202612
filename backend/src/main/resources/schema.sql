@@ -17,6 +17,7 @@ ON CONFLICT (code) DO NOTHING;
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     name_encrypted BYTEA,
+    name_kana_encrypted BYTEA,
     name_hmac VARCHAR(64),
     name_prefix_hmac VARCHAR(64),
     login_id VARCHAR(100) UNIQUE,
@@ -27,6 +28,9 @@ CREATE TABLE IF NOT EXISTS users (
 
 ALTER TABLE users
     ADD COLUMN IF NOT EXISTS name_encrypted BYTEA;
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS name_kana_encrypted BYTEA;
 
 ALTER TABLE users
     ADD COLUMN IF NOT EXISTS name_hmac VARCHAR(64);
@@ -56,23 +60,41 @@ WHERE name_encrypted IS NULL
 ALTER TABLE users
     DROP COLUMN IF EXISTS name;
 
-INSERT INTO users (name_encrypted, name_hmac, name_prefix_hmac, login_id, role_group_id)
+INSERT INTO users (name_encrypted, name_kana_encrypted, name_hmac, name_prefix_hmac, login_id, role_group_id)
 VALUES
     (
         pgp_sym_encrypt('管理太郎', 'kintai-dev-secret-key'),
+        pgp_sym_encrypt('かんりたろう', 'kintai-dev-secret-key'),
         encode(hmac(convert_to('管理太郎', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
-        encode(hmac(convert_to('管理', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
+        encode(hmac(convert_to('かん', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
         'admin',
         (SELECT id FROM role_groups WHERE code = 'ADMIN' LIMIT 1)
     ),
     (
         pgp_sym_encrypt('一般花子', 'kintai-dev-secret-key'),
+        pgp_sym_encrypt('いっぱんはなこ', 'kintai-dev-secret-key'),
         encode(hmac(convert_to('一般花子', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
-        encode(hmac(convert_to('一般', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
+        encode(hmac(convert_to('いっ', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
         'user',
         (SELECT id FROM role_groups WHERE code = 'GENERAL' LIMIT 1)
     )
 ON CONFLICT (login_id) DO NOTHING;
+
+UPDATE users
+SET name_kana_encrypted = pgp_sym_encrypt('かんりたろう', 'kintai-dev-secret-key'),
+    name_prefix_hmac = encode(hmac(convert_to('かん', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex')
+WHERE login_id = 'admin'
+  AND name_kana_encrypted IS NULL;
+
+UPDATE users
+SET name_kana_encrypted = pgp_sym_encrypt('いっぱんはなこ', 'kintai-dev-secret-key'),
+    name_prefix_hmac = encode(hmac(convert_to('いっ', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex')
+WHERE login_id = 'user'
+  AND name_kana_encrypted IS NULL;
+
+UPDATE users
+SET name_kana_encrypted = pgp_sym_encrypt('', 'kintai-dev-secret-key')
+WHERE name_kana_encrypted IS NULL;
 
 UPDATE users
 SET role_group_id = (SELECT id FROM role_groups WHERE code = 'ADMIN' LIMIT 1)
@@ -88,6 +110,9 @@ WHERE login_id IS NULL;
 
 ALTER TABLE users
     ALTER COLUMN name_encrypted SET NOT NULL;
+
+ALTER TABLE users
+    ALTER COLUMN name_kana_encrypted SET NOT NULL;
 
 ALTER TABLE users
     ALTER COLUMN name_hmac SET NOT NULL;
@@ -141,3 +166,36 @@ ALTER TABLE attendance_records
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_records_user_work_date
     ON attendance_records (user_id, work_date);
+
+COMMENT ON TABLE role_groups IS '権限グループマスター';
+COMMENT ON COLUMN role_groups.id IS '権限グループID';
+COMMENT ON COLUMN role_groups.code IS '権限グループコード';
+COMMENT ON COLUMN role_groups.name IS '権限グループ名';
+COMMENT ON COLUMN role_groups.can_view_all IS '全社員閲覧可否フラグ';
+COMMENT ON COLUMN role_groups.created_at IS '作成日時';
+
+COMMENT ON TABLE users IS '社員マスター';
+COMMENT ON COLUMN users.id IS '社員ID';
+COMMENT ON COLUMN users.name_encrypted IS '氏名（暗号化）';
+COMMENT ON COLUMN users.name_kana_encrypted IS 'ふりがな（暗号化）';
+COMMENT ON COLUMN users.name_hmac IS '氏名HMAC（重複チェック用）';
+COMMENT ON COLUMN users.name_prefix_hmac IS 'ふりがな先頭2文字HMAC（検索用）';
+COMMENT ON COLUMN users.login_id IS 'ログインID';
+COMMENT ON COLUMN users.password_hash IS 'パスワードハッシュ';
+COMMENT ON COLUMN users.role_group_id IS '権限グループID';
+COMMENT ON COLUMN users.created_at IS '作成日時';
+
+COMMENT ON TABLE attendance_records IS '勤怠実績';
+COMMENT ON COLUMN attendance_records.id IS '勤怠ID';
+COMMENT ON COLUMN attendance_records.user_id IS '社員ID';
+COMMENT ON COLUMN attendance_records.work_date IS '勤務日';
+COMMENT ON COLUMN attendance_records.start_time IS '開始時刻';
+COMMENT ON COLUMN attendance_records.end_time IS '終了時刻';
+COMMENT ON COLUMN attendance_records.end_date IS '終了日付';
+COMMENT ON COLUMN attendance_records.break_minutes IS '休憩時間（分）';
+COMMENT ON COLUMN attendance_records.late_night_break_minutes IS '深夜休憩時間（分）';
+COMMENT ON COLUMN attendance_records.attendance_type IS '勤怠区分';
+COMMENT ON COLUMN attendance_records.work_location_type IS '在宅区分';
+COMMENT ON COLUMN attendance_records.remarks IS '備考';
+COMMENT ON COLUMN attendance_records.created_at IS '作成日時';
+COMMENT ON COLUMN attendance_records.updated_at IS '更新日時';

@@ -7,6 +7,7 @@
     <sql id="SelectColumns">
         u.id,
         pgp_sym_decrypt(u.name_encrypted, #{cryptoKey}) AS name,
+        pgp_sym_decrypt(u.name_kana_encrypted, #{cryptoKey}) AS name_kana,
         u.name_hmac,
         u.name_prefix_hmac,
         u.login_id,
@@ -66,9 +67,10 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="user.id">
-        INSERT INTO users (name_encrypted, name_hmac, name_prefix_hmac, login_id, password_hash, role_group_id, created_at)
+        INSERT INTO users (name_encrypted, name_kana_encrypted, name_hmac, name_prefix_hmac, login_id, password_hash, role_group_id, created_at)
         VALUES (
             pgp_sym_encrypt(#{user.name}, #{cryptoKey}),
+            pgp_sym_encrypt(#{user.nameKana}, #{cryptoKey}),
             #{user.nameHmac},
             #{user.namePrefixHmac},
             #{user.loginId},
@@ -82,6 +84,7 @@
         UPDATE users
         SET
             name_encrypted = pgp_sym_encrypt(#{user.name}, #{cryptoKey}),
+            name_kana_encrypted = pgp_sym_encrypt(#{user.nameKana}, #{cryptoKey}),
             name_hmac = #{user.nameHmac},
             name_prefix_hmac = #{user.namePrefixHmac},
             login_id = #{user.loginId},

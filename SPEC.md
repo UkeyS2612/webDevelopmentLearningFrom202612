@@ -8,7 +8,7 @@
 
 | レイヤー | 技術 |
 | --- | --- |
-| フロントエンド | Vue 3 (Composition API) / TypeScript / Vite / Lucide Icons |
+| フロントエンド | Vue 3 (Composition API) / Vue Router 4 / TypeScript / Vite / Lucide Icons |
 | バックエンド | Spring Boot 3.4.1 (Java 21) / MyBatis 3.0.4 |
 | データベース | PostgreSQL (`attendance_records` テーブル) |
 
@@ -23,7 +23,7 @@
 
 ### 2.1 ヘッダー・サイドメニュー
 - **サイドメニュー（ハンバーガーボタン）**: ヘッダー左端のハンバーガーボタンからスライド式のサイドメニューを開閉できる（背景クリック・閉じるボタン・`Esc` キーで閉じる）。
-  - 管理者（`canViewAll = true`）は「月次勤務表」「社員マスター」「権限グループマスター」「表示ユーザー切り替え」が利用できる。
+  - 管理者（`canViewAll = true`）は「月次勤務表」、大項目「ユーザー管理（ユーザー一覧・ユーザー登録）」、「権限グループマスター」が利用できる。
   - 一般（`canViewAll = false`）は「月次勤務表」「今月・今日へ移動」「ログアウト」のみ表示される。
 - **接続状態インジケータ**: バックエンド API 接続成功時は「API接続中」、未起動・通信不可時は「API未接続」を表示する。
 - **月切替**: 前月 (`<`) / 翌月 (`>`) ボタン、および「今日」ボタンで表示対象年月を切り替える。
@@ -53,6 +53,12 @@
   - 選択日のレコードが存在しない場合は新規登録 (`POST`)、存在する場合は更新 (`PUT`)・削除 (`DELETE`) を行う。
   - 操作結果はトースト通知で表示する。
 
+### 2.5 ユーザー管理画面群（管理者のみ）
+- **ユーザー一覧 (`UserListView.vue`)**: ひらがな先頭2文字による HMAC ブラインドインデックス検索（`GET /api/users?prefix=...`）、社員一覧（ふりがな含む）表示、ヘッダー右の「ユーザー登録」ボタン、各行の「変更」「削除」ボタンからの画面遷移を行える。
+- **ユーザー登録 (`UserCreateView.vue`)**: 新規ユーザー（氏名・ふりがな（ひらがな）・ログインID・権限グループ・パスワード）を登録する（パスワード欄下に「注意：登録後はパスワードを確認することはできません」を赤字で表示）。
+- **ユーザー修正 (`UserEditView.vue`)**: 左側に「修正前」、右側に「修正後」を並べ、修正後に入力された項目のみを部分更新（`PATCH /api/users/{id}`）する。
+- **ユーザー削除 (`UserDeleteView.vue`)**: 削除対象の内容を確認した上で削除する（最後の1名・勤怠データが存在するユーザーは削除不可）。
+
 ### 2.6 権限グループマスター画面（管理者のみ）
 - サイドメニューの「権限グループマスター」から切り替えられる（`RoleGroupMasterView.vue`）。
 - 権限グループ（初期値: `ADMIN` / `管理者`・全体閲覧、`GENERAL` / `一般`・本人のみ）の一覧表示、新規登録、編集、削除を行える（初期グループ `ADMIN` / `GENERAL` および社員に割り当て済みのグループは削除不可）。
@@ -79,8 +85,9 @@
 | --- | --- | --- | --- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
 | `name_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化した氏名（初期値: `管理太郎`, `一般花子`） |
+| `name_kana_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化したふりがな（初期値: `かんりたろう`, `いっぱんはなこ`） |
 | `name_hmac` | `VARCHAR(64)` | `NOT NULL UNIQUE` | 氏名全文の `HMAC-SHA256`（重複チェック用） |
-| `name_prefix_hmac` | `VARCHAR(64)` | `NOT NULL` | 氏名先頭2文字の `HMAC-SHA256`（ブラインドインデックス検索用） |
+| `name_prefix_hmac` | `VARCHAR(64)` | `NOT NULL` | ふりがな先頭2文字の `HMAC-SHA256`（ブラインドインデックス検索用） |
 | `login_id` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ログインID（初期値: `admin`, `user`） |
 | `password_hash` | `VARCHAR(255)` | `NULL` 可（起動時補完） | BCrypt ハッシュ化パスワード（初期値 `pass1234`） |
 | `role_group_id` | `BIGINT` | `NOT NULL REFERENCES role_groups(id)` | 権限グループID（`admin`: `ADMIN`, `user`: `GENERAL`） |

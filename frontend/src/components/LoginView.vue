@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 import { Clock, KeyRound, LogIn, User as UserIcon } from 'lucide-vue-next'
 import { login } from '../api/attendanceApi'
+import { useAppState } from '../composables/useAppState'
 import { ERROR_MESSAGES } from '../constants/errorMessages'
-import type { User } from '../types/attendance'
 
-const emit = defineEmits<{
-  (e: 'logged-in', user: User): void
-}>()
+const router = useRouter()
+const { handleLoggedIn } = useAppState()
 
 const loginId = ref('')
 const password = ref('')
@@ -22,7 +22,8 @@ async function handleSubmit() {
       loginId: loginId.value,
       password: password.value,
     })
-    emit('logged-in', user)
+    await handleLoggedIn(user)
+    await router.push({ name: 'attendance' })
   } catch (err) {
     errorMessage.value = err instanceof Error ? err.message : ERROR_MESSAGES.LOGIN_FAILED
   } finally {

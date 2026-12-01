@@ -39,9 +39,10 @@ class UserServiceTest {
     private UserService userService;
 
     @Test
-    void create_encodesPasswordAndComputesHmac() {
+    void create_encodesPasswordAndComputesHiraganaPrefixHmac() {
         UserSaveRequest req = new UserSaveRequest();
         req.setName("テスト太郎");
+        req.setNameKana("てすとたろう");
         req.setLoginId("taro");
         req.setPassword("secret123");
         req.setRoleGroupId(2L);
@@ -58,6 +59,7 @@ class UserServiceTest {
             User u = new User();
             u.setId(10L);
             u.setName("テスト太郎");
+            u.setNameKana("てすとたろう");
             u.setLoginId("taro");
             u.setRoleGroupId(2L);
             return u;
@@ -68,17 +70,32 @@ class UserServiceTest {
         verify(userMapper).insert(argThat(u ->
                 u.getPasswordHash() != null
                         && passwordEncoder.matches("secret123", u.getPasswordHash())
+                        && "てすとたろう".equals(u.getNameKana())
                         && u.getNameHmac() != null && u.getNameHmac().length() == 64
                         && u.getNamePrefixHmac() != null && u.getNamePrefixHmac().length() == 64
-                        && u.getNamePrefixHmac().equals(cryptoService.computePrefixHmac("テスト"))
+                        && u.getNamePrefixHmac().equals(cryptoService.computePrefixHmac("てす"))
                         && Long.valueOf(2L).equals(u.getRoleGroupId())
         ), eq("kintai-dev-secret-key"));
+    }
+
+    @Test
+    void create_throwsWhenNameKanaIsNotHiragana() {
+        UserSaveRequest req = new UserSaveRequest();
+        req.setName("テスト太郎");
+        req.setNameKana("テストタロウ");
+        req.setLoginId("taro");
+        req.setPassword("secret123");
+        req.setRoleGroupId(2L);
+
+        assertThrows(IllegalArgumentException.class, () -> userService.create(req));
+        verify(userMapper, never()).insert(any(), anyString());
     }
 
     @Test
     void create_throwsConflictOnDuplicateLoginId() {
         UserSaveRequest req = new UserSaveRequest();
         req.setName("新規ユーザー");
+        req.setNameKana("しんきゆーざー");
         req.setLoginId("admin");
         req.setPassword("pass1234");
         req.setRoleGroupId(2L);
@@ -93,10 +110,51 @@ class UserServiceTest {
     }
 
     @Test
-    void findAll_queriesByPrefixHmacWhenPrefixGiven() {
-        userService.findAll("管理");
-        String expectedHmac = cryptoService.computePrefixHmac("管理");
+    void findAll_queriesByHiraganaPrefixHmac() {
+        userService.findAll("しま");
+        String expectedHmac = cryptoService.computePrefixHmac("しま");
         verify(userMapper).findByPrefixHmac(expectedHmac, "kintai-dev-secret-key");
+    }
+
+    @Test
+    void findAll_throwsWhenSearchPrefixIsNotHiragana() {
+        assertThrows(IllegalArgumentException.class, () -> userService.findAll("管理"));
+    }
+
+    @Test
+    void update_onlyUpdatesProvidedFields() {
+        User existing = new User();
+        existing.setId(2L);
+        existing.setName("一般花子");
+        existing.setNameKana("いっぱんはなこ");
+        existing.setLoginId("user");
+        existing.setRoleGroupId(2L);
+
+        when(userMapper.findById(2L, "kintai-dev-secret-key")).thenReturn(existing);
+        when(roleGroupMapper.findById(2L)).thenReturn(new RoleGroup());
+        when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(existing);
+        when(userMapper.findByLoginId("user", "kintai-dev-secret-key")).thenReturn(existing);
+
+        UserSaveRequest req = new UserSaveRequest();
+        req.setName("一般 花子（新）");
+
+        userService.update(2L, req);
+
+        verify(userMapper).update(argThat(u ->
+                u.getName().equals("一般 花子（新）")
+                        && u.getNameKana().equals("いっぱんはなこ")
+                        && u.getLoginId().equals("user")
+                        && Long.valueOf(2L).equals(u.getRoleGroupId())
+                        && u.getPasswordHash() == null
+        ), eq("kintai-dev-secret-key"));
+    }
+
+    @Test
+    void update_throwsWhenNoFieldsProvided() {
+        when(userMapper.findById(2L, "kintai-dev-secret-key")).thenReturn(new User());
+
+        assertThrows(IllegalArgumentException.class, () -> userService.update(2L, new UserSaveRequest()));
+        verify(userMapper, never()).update(any(), anyString());
     }
 
     @Test

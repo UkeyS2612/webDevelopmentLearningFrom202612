@@ -31,7 +31,10 @@ public class UserDataInitializer implements ApplicationRunner {
         for (User user : users) {
             if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
                 user.setNameHmac(cryptoService.computeNameHmac(user.getName()));
-                user.setNamePrefixHmac(cryptoService.computePrefixHmac(user.getName()));
+                String kanaSource = user.getNameKana() != null && !user.getNameKana().isBlank()
+                        ? user.getNameKana()
+                        : user.getName();
+                user.setNamePrefixHmac(cryptoService.computePrefixHmac(kanaSource));
                 user.setPasswordHash(passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD));
                 userMapper.update(user, key);
             }
