@@ -3,6 +3,7 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
+import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,9 +25,11 @@ public class AttendanceSaveService {
     );
 
     private final AttendanceMapper attendanceMapper;
+    private final UserMapper userMapper;
 
-    public AttendanceSaveService(AttendanceMapper attendanceMapper) {
+    public AttendanceSaveService(AttendanceMapper attendanceMapper, UserMapper userMapper) {
         this.attendanceMapper = attendanceMapper;
+        this.userMapper = userMapper;
     }
 
     public AttendanceRecord create(AttendanceRecord record) {
@@ -77,6 +80,9 @@ public class AttendanceSaveService {
     private void validate(AttendanceRecord record) {
         if (record.getUserId() == null) {
             throw new IllegalArgumentException("ユーザーは必須です。");
+        }
+        if (userMapper.findById(record.getUserId()) == null) {
+            throw new IllegalArgumentException("指定されたユーザーが存在しません。");
         }
         if (record.getWorkDate() == null) {
             throw new IllegalArgumentException("勤務日は必須です。");

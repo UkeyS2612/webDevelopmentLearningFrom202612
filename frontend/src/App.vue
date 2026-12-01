@@ -108,6 +108,7 @@ async function loadMonth() {
   } catch (err) {
     apiConnected.value = false
     records.value = []
+    pendingSelectDate.value = null
     showToast(err instanceof Error ? err.message : '勤怠データの取得に失敗しました', 'error')
   } finally {
     loading.value = false

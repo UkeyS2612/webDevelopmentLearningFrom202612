@@ -21,8 +21,7 @@ CREATE TABLE IF NOT EXISTS attendance_records (
     work_location_type VARCHAR(30) NOT NULL,
     remarks TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE (user_id, work_date)
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 ALTER TABLE attendance_records

@@ -1,8 +1,10 @@
 package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
+import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
+import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,6 +26,9 @@ class AttendanceSaveServiceTest {
     @Mock
     private AttendanceMapper attendanceMapper;
 
+    @Mock
+    private UserMapper userMapper;
+
     @InjectMocks
     private AttendanceSaveService service;
 
@@ -38,6 +43,7 @@ class AttendanceSaveServiceTest {
         validRecord.setEndTime(LocalTime.of(18, 0));
         validRecord.setAttendanceType("通常勤務");
         validRecord.setWorkLocationType("出社");
+        lenient().when(userMapper.findById(1L)).thenReturn(new User());
     }
 
     @Test
@@ -86,6 +92,15 @@ class AttendanceSaveServiceTest {
         when(attendanceMapper.findById(any())).thenReturn(validRecord);
 
         assertDoesNotThrow(() -> service.create(validRecord));
+    }
+
+    @Test
+    void create_throwsBadRequestWhenUserDoesNotExist() {
+        validRecord.setUserId(999L);
+        when(userMapper.findById(999L)).thenReturn(null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(validRecord));
+        verify(attendanceMapper, never()).insert(any());
     }
 
     @Test
