@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { setUnauthorizedHandler } from '../api/attendanceApi'
 import AttendanceView from '../components/AttendanceView.vue'
 import LoginView from '../components/LoginView.vue'
 import RoleGroupMasterView from '../components/RoleGroupMasterView.vue'
@@ -74,6 +75,14 @@ router.beforeEach(async (to) => {
     return { name: 'attendance' }
   }
   return true
+})
+
+setUnauthorizedHandler(() => {
+  const { clearSessionState } = useAppState()
+  clearSessionState()
+  if (router.currentRoute.value.name !== 'login') {
+    router.replace({ name: 'login' })
+  }
 })
 
 export default router

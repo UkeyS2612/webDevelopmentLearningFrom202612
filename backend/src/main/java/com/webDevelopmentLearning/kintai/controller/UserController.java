@@ -1,5 +1,6 @@
 package com.webDevelopmentLearning.kintai.controller;
 
+import com.webDevelopmentLearning.kintai.dto.UserPageResponse;
 import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.service.AuthService;
@@ -29,6 +30,17 @@ public class UserController {
             return List.of(loginUser);
         }
         return userService.findAll(prefix);
+    }
+
+    @GetMapping("/page")
+    public UserPageResponse getUsersPage(
+            @RequestParam(required = false) String prefix,
+            @RequestParam(defaultValue = "1") int page,
+            @RequestParam(defaultValue = "20") int size,
+            HttpSession session
+    ) {
+        authService.requireAdmin(session);
+        return userService.findPage(prefix, page, size);
     }
 
     @PostMapping

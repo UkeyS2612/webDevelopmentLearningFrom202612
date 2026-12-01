@@ -37,6 +37,24 @@
         ORDER BY u.id ASC
     </select>
 
+    <select id="findPage" resultType="User">
+        SELECT <include refid="SelectColumns" />
+        <include refid="FromWithRole" />
+        <if test="prefixHmac != null">
+            WHERE u.name_prefix_hmac = #{prefixHmac}
+        </if>
+        ORDER BY u.id ASC
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <select id="countByPrefixHmac" resultType="long">
+        SELECT COUNT(*)
+        FROM users
+        <if test="prefixHmac != null">
+            WHERE name_prefix_hmac = #{prefixHmac}
+        </if>
+    </select>
+
     <select id="findById" resultType="User">
         SELECT <include refid="SelectColumns" />
         <include refid="FromWithRole" />

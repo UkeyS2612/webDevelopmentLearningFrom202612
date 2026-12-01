@@ -16,6 +16,15 @@ public interface UserMapper {
             @Param("cryptoKey") String cryptoKey
     );
 
+    List<User> findPage(
+            @Param("prefixHmac") String prefixHmac,
+            @Param("limit") int limit,
+            @Param("offset") int offset,
+            @Param("cryptoKey") String cryptoKey
+    );
+
+    long countByPrefixHmac(@Param("prefixHmac") String prefixHmac);
+
     User findById(@Param("id") Long id, @Param("cryptoKey") String cryptoKey);
 
     User findByLoginId(@Param("loginId") String loginId, @Param("cryptoKey") String cryptoKey);

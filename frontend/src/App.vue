@@ -9,7 +9,6 @@ import {
   Clock,
   LogOut,
   Menu,
-  Shield,
   User as UserIcon,
   UserPlus,
   Users,
@@ -171,19 +170,6 @@ onUnmounted(() => {
             </button>
           </div>
 
-          <div v-if="canViewAll" class="drawer-section">
-            <div class="drawer-section-title">マスター管理</div>
-            <button
-              class="drawer-nav-item"
-              :class="{ active: route.name === 'role-groups' }"
-              type="button"
-              @click="navigateTo('role-groups')"
-            >
-              <Shield :size="16" />
-              <span>権限グループマスター</span>
-            </button>
-          </div>
-
           <div class="drawer-footer">
             <div class="drawer-summary-row">
               <span>ログイン中</span>
@@ -226,9 +212,15 @@ onUnmounted(() => {
         >
           <Menu :size="20" />
         </button>
-        <div class="brand-logo">
+        <button
+          class="brand-logo"
+          type="button"
+          title="月次勤務表へ"
+          aria-label="月次勤務表へ"
+          @click="router.push({ name: 'attendance' })"
+        >
           <Clock :size="20" />
-        </div>
+        </button>
         <div>
           <div class="brand-title-row">
             <h1>KINTAI</h1>
@@ -574,12 +566,20 @@ onUnmounted(() => {
 .brand-logo {
   width: 42px;
   height: 42px;
+  border: none;
   border-radius: 12px;
   background: var(--accent-gradient);
   color: #fff;
   display: grid;
   place-items: center;
   box-shadow: var(--shadow-glow);
+  cursor: pointer;
+  transition: transform 0.14s, opacity 0.14s;
+}
+
+.brand-logo:hover {
+  transform: translateY(-1px);
+  opacity: 0.94;
 }
 
 .brand-title-row {

@@ -1,6 +1,7 @@
 package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
+import com.webDevelopmentLearning.kintai.dto.UserPageResponse;
 import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
@@ -37,6 +38,33 @@ public class UserService {
         }
         String prefixHmac = cryptoService.computePrefixHmac(normalized);
         return userMapper.findByPrefixHmac(prefixHmac, key);
+    }
+
+    @Transactional(readOnly = true)
+    public UserPageResponse findPage(String prefix, int page, int size) {
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        int safePage = Math.max(page, 1);
+
+        String normalized = cryptoService.normalize(prefix);
+        String prefixHmac = null;
+        if (!normalized.isEmpty()) {
+            if (!normalized.matches(HIRAGANA_PATTERN)) {
+                throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_HIRAGANA_ONLY);
+            }
+            prefixHmac = cryptoService.computePrefixHmac(normalized);
+        }
+
+        long total = userMapper.countByPrefixHmac(prefixHmac);
+        int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / safeSize);
+        if (safePage > totalPages) {
+            safePage = totalPages;
+        }
+        int offset = (safePage - 1) * safeSize;
+        List<User> items = total == 0
+                ? List.of()
+                : userMapper.findPage(prefixHmac, safeSize, offset, cryptoService.getCryptoKey());
+
+        return new UserPageResponse(items, total, safePage, safeSize, totalPages);
     }
 
     public User create(UserSaveRequest req) {

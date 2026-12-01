@@ -132,13 +132,17 @@ async function handleLoggedIn(user: User) {
   }
 }
 
-async function handleLogout() {
-  await logout().catch(() => undefined)
+function clearSessionState() {
   loggedInUser.value = null
   users.value = []
   roleGroups.value = []
   selectedUserId.value = null
   records.value = []
+}
+
+async function handleLogout() {
+  await logout().catch(() => undefined)
+  clearSessionState()
 }
 
 async function handleUsersUpdated() {
@@ -237,6 +241,7 @@ export function useAppState() {
     loadUsers,
     loadRoleGroups,
     handleLoggedIn,
+    clearSessionState,
     handleLogout,
     handleUsersUpdated,
     handleRoleGroupsUpdated,

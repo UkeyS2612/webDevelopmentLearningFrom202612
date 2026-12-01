@@ -122,6 +122,20 @@ class UserServiceTest {
     }
 
     @Test
+    void findPage_calculatesLimitAndOffsetCorrectly() {
+        when(userMapper.countByPrefixHmac(null)).thenReturn(50L);
+        when(userMapper.findPage(null, 20, 20, "kintai-dev-secret-key")).thenReturn(java.util.List.of(new User()));
+
+        var pageRes = userService.findPage(null, 2, 20);
+
+        assertEquals(50L, pageRes.getTotal());
+        assertEquals(2, pageRes.getPage());
+        assertEquals(3, pageRes.getTotalPages());
+        assertEquals(1, pageRes.getItems().size());
+        verify(userMapper).findPage(null, 20, 20, "kintai-dev-secret-key");
+    }
+
+    @Test
     void update_onlyUpdatesProvidedFields() {
         User existing = new User();
         existing.setId(2L);

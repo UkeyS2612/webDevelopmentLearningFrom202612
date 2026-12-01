@@ -76,7 +76,7 @@ VALUES
         encode(hmac(convert_to('一般花子', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
         encode(hmac(convert_to('いっ', 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
         'user',
-        (SELECT id FROM role_groups WHERE code = 'GENERAL' LIMIT 1)
+        (SELECT id FROM role_groups WHERE code = 'ADMIN' LIMIT 1)
     )
 ON CONFLICT (login_id) DO NOTHING;
 
@@ -95,6 +95,31 @@ WHERE login_id = 'user'
 UPDATE users
 SET name_kana_encrypted = pgp_sym_encrypt('', 'kintai-dev-secret-key')
 WHERE name_kana_encrypted IS NULL;
+
+WITH pw AS (
+    SELECT crypt('pass1234', gen_salt('bf')) AS hash
+),
+names AS (
+    SELECT
+        gs.n,
+        (ARRAY['佐藤','鈴木','高橋','田中','伊藤','渡辺','山本','中村','小林','加藤','吉田','山田','佐々木','山口','松本','井上','木村','林','斎藤','清水'])[((gs.n - 1) % 20) + 1]
+            || ' '
+            || (ARRAY['蓮','陽菜','翔太','美咲','健太','花子','大輔','彩','陸','結衣','拓海','さくら','悠人','真由','翼','栞','颯太','凛','太郎','愛','直樹','優衣','和也','遥','亮'])[(((gs.n - 1) / 20) % 25) + 1] AS full_name,
+        (ARRAY['さとう','すずき','たかはし','たなか','いとう','わたなべ','やまもと','なかむら','こばやし','かとう','よしだ','やまだ','ささき','やまぐち','まつもと','いのうえ','きむら','はやし','さいとう','しみず'])[((gs.n - 1) % 20) + 1]
+            || (ARRAY['れん','ひな','しょうた','みさき','けんた','はなこ','だいすけ','あや','りく','ゆい','たくみ','さくら','ゆうと','まゆ','つばさ','しおり','そうた','りん','たろう','あい','なおき','ゆい','かずや','はるか','りょう'])[(((gs.n - 1) / 20) % 25) + 1] AS full_kana
+    FROM generate_series(1, 500) AS gs(n)
+)
+INSERT INTO users (name_encrypted, name_kana_encrypted, name_hmac, name_prefix_hmac, login_id, password_hash, role_group_id)
+SELECT
+    pgp_sym_encrypt(names.full_name, 'kintai-dev-secret-key'),
+    pgp_sym_encrypt(names.full_kana, 'kintai-dev-secret-key'),
+    encode(hmac(convert_to(regexp_replace(names.full_name, '\s+', '', 'g'), 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
+    encode(hmac(convert_to(left(names.full_kana, 2), 'UTF8'), convert_to('kintai-dev-hmac-key', 'UTF8'), 'sha256'), 'hex'),
+    'demo' || lpad(names.n::text, 3, '0'),
+    pw.hash,
+    (SELECT id FROM role_groups WHERE code = 'GENERAL' LIMIT 1)
+FROM names, pw
+ON CONFLICT DO NOTHING;
 
 UPDATE users
 SET role_group_id = (SELECT id FROM role_groups WHERE code = 'ADMIN' LIMIT 1)

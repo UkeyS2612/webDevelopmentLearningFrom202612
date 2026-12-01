@@ -23,7 +23,7 @@
 
 ### 2.1 ヘッダー・サイドメニュー
 - **サイドメニュー（ハンバーガーボタン）**: ヘッダー左端のハンバーガーボタンからスライド式のサイドメニューを開閉できる（背景クリック・閉じるボタン・`Esc` キーで閉じる）。
-  - 管理者（`canViewAll = true`）は「月次勤務表」、大項目「ユーザー管理（ユーザー一覧・ユーザー登録）」、「権限グループマスター」が利用できる。
+  - 管理者（`canViewAll = true`）は「月次勤務表」、大項目「ユーザー管理（ユーザー一覧・ユーザー登録）」が利用できる。
   - 一般（`canViewAll = false`）は「月次勤務表」「今月・今日へ移動」「ログアウト」のみ表示される。
 - **接続状態インジケータ**: バックエンド API 接続成功時は「API接続中」、未起動・通信不可時は「API未接続」を表示する。
 - **月切替**: 前月 (`<`) / 翌月 (`>`) ボタン、および「今日」ボタンで表示対象年月を切り替える。
@@ -54,7 +54,7 @@
   - 操作結果はトースト通知で表示する。
 
 ### 2.5 ユーザー管理画面群（管理者のみ）
-- **ユーザー一覧 (`UserListView.vue`)**: ひらがな先頭2文字による HMAC ブラインドインデックス検索（`GET /api/users?prefix=...`）、社員一覧（ふりがな含む）表示、ヘッダー右の「ユーザー登録」ボタン、各行の「変更」「削除」ボタンからの画面遷移を行える。
+- **ユーザー一覧 (`UserListView.vue`)**: ひらがな先頭2文字による HMAC ブラインドインデックス検索（`GET /api/users/page?page=...&size=...&prefix=...`）および `LIMIT / OFFSET` ページネーション（表示中の1ページ分のみ取得）、ヘッダー右の「ユーザー登録」ボタン、各行の「変更」「削除」ボタンからの画面遷移を行える。
 - **ユーザー登録 (`UserCreateView.vue`)**: 新規ユーザー（氏名・ふりがな（ひらがな）・ログインID・権限グループ・パスワード）を登録する（パスワード欄下に「注意：登録後はパスワードを確認することはできません」を赤字で表示）。
 - **ユーザー修正 (`UserEditView.vue`)**: 左側に「修正前」、右側に「修正後」を並べ、修正後に入力された項目のみを部分更新（`PATCH /api/users/{id}`）する。
 - **ユーザー削除 (`UserDeleteView.vue`)**: 削除対象の内容を確認した上で削除する（最後の1名・勤怠データが存在するユーザーは削除不可）。
@@ -90,7 +90,7 @@
 | `name_prefix_hmac` | `VARCHAR(64)` | `NOT NULL` | ふりがな先頭2文字の `HMAC-SHA256`（ブラインドインデックス検索用） |
 | `login_id` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ログインID（初期値: `admin`, `user`） |
 | `password_hash` | `VARCHAR(255)` | `NULL` 可（起動時補完） | BCrypt ハッシュ化パスワード（初期値 `pass1234`） |
-| `role_group_id` | `BIGINT` | `NOT NULL REFERENCES role_groups(id)` | 権限グループID（`admin`: `ADMIN`, `user`: `GENERAL`） |
+| `role_group_id` | `BIGINT` | `NOT NULL REFERENCES role_groups(id)` | 権限グループID（`admin`, `user`: `ADMIN`） |
 | `created_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 作成日時 |
 
 ### `attendance_records` テーブル
@@ -122,7 +122,8 @@
 | `POST` | `/api/auth/login` | ログインID・パスワードで認証しセッション確立 | `200 OK` / `401 Unauthorized` |
 | `GET` | `/api/auth/me` | ログイン中ユーザー情報取得 | `200 OK` / `401 Unauthorized` |
 | `POST` | `/api/auth/logout` | セッション破棄 | `204 No Content` |
-| `GET` | `/api/users` | 社員一覧を `id` 昇順で取得 | `200 OK` |
+| `GET` | `/api/users` | 社員一覧を `id` 昇順で取得（管理者は全件、一般は本人のみ） | `200 OK` |
+| `GET` | `/api/users/page?page={page}&size={size}&prefix={prefix}` | `LIMIT / OFFSET` による社員ページネーション取得（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` |
 | `POST` | `/api/users` | 社員を新規登録 | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `PUT` | `/api/users/{id}` | 社員情報を更新（パスワード任意） | `200 OK` / `400 Bad Request` / `409 Conflict` |
 | `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可） | `204 No Content` / `400 Bad Request` |

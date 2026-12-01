@@ -5,6 +5,7 @@ import type {
   RoleGroup,
   RoleGroupSavePayload,
   User,
+  UserPageResponse,
   UserSavePayload,
 } from '../types/attendance'
 
@@ -13,6 +14,12 @@ export class OptimisticLockError extends Error {
     super(message)
     this.name = 'OptimisticLockError'
   }
+}
+
+let onUnauthorized: (() => void) | null = null
+
+export function setUnauthorizedHandler(handler: () => void): void {
+  onUnauthorized = handler
 }
 
 function isBackendUnreachableResponse(res: Response): boolean {
@@ -42,6 +49,10 @@ async function requestApi(url: string, init?: RequestInit): Promise<Response> {
 
   if (isBackendUnreachableResponse(res)) {
     throw new Error(ERROR_MESSAGES.BACKEND_UNREACHABLE)
+  }
+
+  if (res.status === 401 && !url.startsWith('/api/auth/')) {
+    onUnauthorized?.()
   }
 
   return res
@@ -82,6 +93,26 @@ export async function fetchUsers(prefix?: string): Promise<User[]> {
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.FETCH_USERS_FAILED))
   }
   return (await res.json()) as User[]
+}
+
+export async function fetchUsersPage(
+  page: number,
+  size: number,
+  prefix?: string
+): Promise<UserPageResponse> {
+  const params = new URLSearchParams({
+    page: String(page),
+    size: String(size),
+  })
+  const trimmed = prefix?.trim()
+  if (trimmed) {
+    params.set('prefix', trimmed)
+  }
+  const res = await requestApi(`/api/users/page?${params.toString()}`)
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.FETCH_USERS_FAILED))
+  }
+  return (await res.json()) as UserPageResponse
 }
 
 export async function createUser(payload: UserSavePayload): Promise<User> {

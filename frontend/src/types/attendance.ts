@@ -34,6 +34,14 @@ export interface User {
   createdAt?: string
 }
 
+export interface UserPageResponse {
+  items: User[]
+  total: number
+  page: number
+  size: number
+  totalPages: number
+}
+
 export interface UserSavePayload {
   name?: string
   nameKana?: string

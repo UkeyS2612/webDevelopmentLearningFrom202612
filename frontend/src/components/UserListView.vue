@@ -1,51 +1,92 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { Pencil, Search, Trash2, UserPlus, Users, X } from 'lucide-vue-next'
-import { fetchUsers } from '../api/attendanceApi'
+import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, UserPlus, Users, X } from 'lucide-vue-next'
+import { fetchUsersPage } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
 import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { User } from '../types/attendance'
 
 const router = useRouter()
-const { users, showToast } = useAppState()
+const { showToast } = useAppState()
 
-const searching = ref(false)
+const loading = ref(false)
 const searchPrefix = ref('')
-const displayedUsers = ref<User[]>(users.value)
+const appliedPrefix = ref('')
+const currentPage = ref(1)
+const pageSize = ref(20)
+const total = ref(0)
+const totalPages = ref(1)
+const displayedUsers = ref<User[]>([])
 
-watch(
-  users,
-  (next) => {
-    if (!searchPrefix.value.trim()) {
-      displayedUsers.value = next
-    }
-  },
-  { immediate: true }
-)
+const rangeLabel = computed(() => {
+  if (total.value === 0) return '0 件'
+  const start = (currentPage.value - 1) * pageSize.value + 1
+  const end = Math.min(currentPage.value * pageSize.value, total.value)
+  return `全 ${total.value} 名中 ${start}〜${end} 名`
+})
 
-async function handleSearch() {
-  const q = searchPrefix.value.trim()
-  if (!q) {
-    displayedUsers.value = users.value
-    return
+const pageNumbers = computed(() => {
+  const totalP = totalPages.value
+  const cur = currentPage.value
+  const start = Math.max(1, cur - 2)
+  const end = Math.min(totalP, start + 4)
+  const adjustedStart = Math.max(1, end - 4)
+  const nums: number[] = []
+  for (let i = adjustedStart; i <= end; i++) {
+    nums.push(i)
   }
-  searching.value = true
+  return nums
+})
+
+async function loadPage() {
+  loading.value = true
   try {
-    displayedUsers.value = await fetchUsers(q)
+    const res = await fetchUsersPage(
+      currentPage.value,
+      pageSize.value,
+      appliedPrefix.value || undefined
+    )
+    displayedUsers.value = res.items
+    total.value = res.total
+    currentPage.value = res.page
+    totalPages.value = res.totalPages
   } catch (err) {
     showToast(
       err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED,
       'error'
     )
   } finally {
-    searching.value = false
+    loading.value = false
   }
+}
+
+onMounted(() => {
+  loadPage()
+})
+
+watch(pageSize, () => {
+  currentPage.value = 1
+  loadPage()
+})
+
+function handleSearch() {
+  appliedPrefix.value = searchPrefix.value.trim()
+  currentPage.value = 1
+  loadPage()
 }
 
 function clearSearch() {
   searchPrefix.value = ''
-  displayedUsers.value = users.value
+  appliedPrefix.value = ''
+  currentPage.value = 1
+  loadPage()
+}
+
+function goToPage(page: number) {
+  if (page < 1 || page > totalPages.value || page === currentPage.value) return
+  currentPage.value = page
+  loadPage()
 }
 
 function formatCreatedAt(val?: string): string {
@@ -61,7 +102,7 @@ function formatCreatedAt(val?: string): string {
         <div class="panel-title">
           <Users :size="18" />
           <h2>ユーザー一覧</h2>
-          <span class="count-pill">{{ displayedUsers.length }} 名</span>
+          <span class="count-pill">{{ total }} 名</span>
         </div>
         <button class="create-btn" type="button" @click="router.push({ name: 'user-create' })">
           <UserPlus :size="15" />
@@ -87,8 +128,8 @@ function formatCreatedAt(val?: string): string {
             <X :size="14" />
           </button>
         </div>
-        <button class="search-btn" type="submit" :disabled="searching">
-          {{ searching ? '検索中...' : '検索' }}
+        <button class="search-btn" type="submit" :disabled="loading">
+          {{ loading ? '検索中...' : '検索' }}
         </button>
       </form>
 
@@ -106,7 +147,7 @@ function formatCreatedAt(val?: string): string {
             </tr>
           </thead>
           <tbody>
-            <tr v-if="displayedUsers.length === 0">
+            <tr v-if="!loading && displayedUsers.length === 0">
               <td colspan="7" class="empty-row">該当するユーザーがいません</td>
             </tr>
             <tr v-for="u in displayedUsers" :key="u.id">
@@ -143,6 +184,54 @@ function formatCreatedAt(val?: string): string {
             </tr>
           </tbody>
         </table>
+      </div>
+
+      <!-- Pagination Bar -->
+      <div class="pagination-bar">
+        <div class="pagination-info">
+          <span class="mono">{{ rangeLabel }}</span>
+          <select v-model.number="pageSize" class="page-size-select" aria-label="表示件数">
+            <option :value="20">20件 / ページ</option>
+            <option :value="50">50件 / ページ</option>
+            <option :value="100">100件 / ページ</option>
+          </select>
+        </div>
+
+        <div class="pagination-controls">
+          <button
+            class="page-btn"
+            type="button"
+            :disabled="currentPage <= 1 || loading"
+            @click="goToPage(currentPage - 1)"
+            aria-label="前のページ"
+          >
+            <ChevronLeft :size="15" />
+            <span>前へ</span>
+          </button>
+
+          <button
+            v-for="p in pageNumbers"
+            :key="p"
+            class="page-num-btn mono"
+            :class="{ active: p === currentPage }"
+            type="button"
+            :disabled="loading"
+            @click="goToPage(p)"
+          >
+            {{ p }}
+          </button>
+
+          <button
+            class="page-btn"
+            type="button"
+            :disabled="currentPage >= totalPages || loading"
+            @click="goToPage(currentPage + 1)"
+            aria-label="次のページ"
+          >
+            <span>次へ</span>
+            <ChevronRight :size="15" />
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -362,5 +451,68 @@ function formatCreatedAt(val?: string): string {
   text-align: center;
   color: var(--text-secondary);
   padding: 20px !important;
+}
+
+.pagination-bar {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pagination-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.page-size-select {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 12px;
+  font-family: inherit;
+  color: var(--text-primary);
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.page-btn,
+.page-num-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.page-num-btn.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.page-btn:disabled,
+.page-num-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 </style>
