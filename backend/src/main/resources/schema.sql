@@ -1,12 +1,38 @@
 CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL UNIQUE,
+    login_id VARCHAR(100) UNIQUE,
+    password_hash VARCHAR(255),
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-INSERT INTO users (name)
-VALUES ('管理太郎'), ('一般花子')
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS login_id VARCHAR(100);
+
+ALTER TABLE users
+    ADD COLUMN IF NOT EXISTS password_hash VARCHAR(255);
+
+INSERT INTO users (name, login_id)
+VALUES ('管理太郎', 'admin'), ('一般花子', 'user')
 ON CONFLICT (name) DO NOTHING;
+
+UPDATE users
+SET login_id = 'admin'
+WHERE name = '管理太郎' AND login_id IS NULL;
+
+UPDATE users
+SET login_id = 'user'
+WHERE name = '一般花子' AND login_id IS NULL;
+
+UPDATE users
+SET login_id = 'user' || id
+WHERE login_id IS NULL;
+
+ALTER TABLE users
+    ALTER COLUMN login_id SET NOT NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS uq_users_login_id
+    ON users (login_id);
 
 CREATE TABLE IF NOT EXISTS attendance_records (
     id BIGSERIAL PRIMARY KEY,

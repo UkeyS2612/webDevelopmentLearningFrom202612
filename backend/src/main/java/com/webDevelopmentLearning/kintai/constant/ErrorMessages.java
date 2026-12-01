@@ -30,4 +30,23 @@ public final class ErrorMessages {
             "終了日は勤務日以降の日付を指定してください。";
     public static final String END_TIME_BEFORE_START_TIME =
             "終了時刻は開始時刻以降を指定してください。";
+
+    public static final String LOGIN_FAILED =
+            "ログインIDまたはパスワードが正しくありません。";
+    public static final String UNAUTHORIZED =
+            "ログインが必要です。";
+    public static final String USER_NAME_REQUIRED =
+            "氏名は必須です。";
+    public static final String LOGIN_ID_REQUIRED =
+            "ログインIDは必須です。";
+    public static final String PASSWORD_REQUIRED =
+            "パスワードは必須です。";
+    public static final String USER_NAME_ALREADY_EXISTS =
+            "この氏名は既に登録されています。";
+    public static final String LOGIN_ID_ALREADY_EXISTS =
+            "このログインIDは既に使用されています。";
+    public static final String USER_HAS_ATTENDANCE_RECORDS =
+            "勤怠データが登録されている社員は削除できません。";
+    public static final String CANNOT_DELETE_LAST_USER =
+            "最後の1名の社員は削除できません。";
 }

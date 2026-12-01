@@ -6,4 +6,7 @@ export const ERROR_MESSAGES = {
   OPTIMISTIC_LOCK_CONFLICT: '他の操作によりデータが更新または削除されています。',
   SAVE_FAILED: '保存に失敗しました',
   DELETE_FAILED: '削除に失敗しました',
+  LOGIN_FAILED: 'ログインに失敗しました',
+  USER_SAVE_FAILED: '社員情報の保存に失敗しました',
+  USER_DELETE_FAILED: '社員の削除に失敗しました',
 } as const

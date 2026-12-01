@@ -9,6 +9,7 @@ import {
   Clock,
   Home,
   Laptop,
+  LogOut,
   MapPin,
   Menu,
   Moon,
@@ -16,6 +17,7 @@ import {
   Sparkles,
   Trash2,
   User as UserIcon,
+  Users,
   Wifi,
   WifiOff,
   X,
@@ -34,14 +36,22 @@ import {
 import {
   OptimisticLockError,
   deleteAttendance,
+  fetchCurrentUser,
   fetchMonthlyAttendances,
   fetchUsers,
+  logout,
   saveAttendance,
 } from './api/attendanceApi'
+import LoginView from './components/LoginView.vue'
+import UserMasterView from './components/UserMasterView.vue'
 import { ERROR_MESSAGES } from './constants/errorMessages'
 
 const today = new Date()
 const todayStr = formatDate(today)
+
+const authChecked = ref(false)
+const loggedInUser = ref<User | null>(null)
+const activeView = ref<'attendance' | 'users'>('attendance')
 
 const currentYear = ref(today.getFullYear())
 const currentMonth = ref(today.getMonth() + 1)
@@ -133,17 +143,67 @@ async function loadMonth() {
   }
 }
 
+async function loadUsers(preferredUserId?: number) {
+  users.value = await fetchUsers()
+  if (users.value.length === 0) {
+    selectedUserId.value = null
+    return
+  }
+  const targetId =
+    preferredUserId && users.value.some((u) => u.id === preferredUserId)
+      ? preferredUserId
+      : selectedUserId.value && users.value.some((u) => u.id === selectedUserId.value)
+        ? selectedUserId.value
+        : users.value[0].id
+  if (selectedUserId.value !== targetId) {
+    pendingSelectDate.value = form.workDate || todayStr
+    selectedUserId.value = targetId
+  }
+}
+
+async function handleLoggedIn(user: User) {
+  loggedInUser.value = user
+  activeView.value = 'attendance'
+  try {
+    pendingSelectDate.value = todayStr
+    await loadUsers(user.id)
+  } catch (err) {
+    apiConnected.value = false
+    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED, 'error')
+  }
+}
+
+async function handleLogout() {
+  await logout().catch(() => undefined)
+  loggedInUser.value = null
+  users.value = []
+  selectedUserId.value = null
+  records.value = []
+  closeSidebar()
+}
+
+async function handleUsersUpdated() {
+  await loadUsers()
+  if (loggedInUser.value) {
+    const updatedSelf = users.value.find((u) => u.id === loggedInUser.value?.id)
+    if (updatedSelf) {
+      loggedInUser.value = updatedSelf
+    }
+  }
+}
+
 onMounted(async () => {
   window.addEventListener('keydown', handleKeydown)
   try {
-    users.value = await fetchUsers()
-    if (users.value.length > 0) {
-      pendingSelectDate.value = todayStr
-      selectedUserId.value = users.value[0].id
+    const me = await fetchCurrentUser()
+    if (me) {
+      await handleLoggedIn(me)
     }
   } catch (err) {
     apiConnected.value = false
     showToast(err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED, 'error')
+  } finally {
+    authChecked.value = true
   }
 })
 
@@ -404,7 +464,9 @@ function selectedDateLabel(dateStr: string): string {
 </script>
 
 <template>
-  <div class="app-shell">
+  <LoginView v-if="authChecked && !loggedInUser" @logged-in="handleLoggedIn" />
+
+  <div v-else-if="loggedInUser" class="app-shell">
     <!-- Toast -->
     <Transition name="toast">
       <div v-if="toastMessage" class="toast" :class="{ 'toast-error': toastType === 'error' }">
@@ -439,14 +501,28 @@ function selectedDateLabel(dateStr: string): string {
 
           <div class="drawer-section">
             <div class="drawer-section-title">ナビゲーション</div>
-            <button class="drawer-nav-item active" type="button" @click="closeSidebar">
+            <button
+              class="drawer-nav-item"
+              :class="{ active: activeView === 'attendance' }"
+              type="button"
+              @click="() => { activeView = 'attendance'; closeSidebar() }"
+            >
               <Calendar :size="16" />
               <span>月次勤務表</span>
             </button>
             <button
               class="drawer-nav-item"
+              :class="{ active: activeView === 'users' }"
               type="button"
-              @click="() => { goToday(); closeSidebar() }"
+              @click="() => { activeView = 'users'; closeSidebar() }"
+            >
+              <Users :size="16" />
+              <span>社員マスター</span>
+            </button>
+            <button
+              class="drawer-nav-item"
+              type="button"
+              @click="() => { activeView = 'attendance'; goToday(); closeSidebar() }"
             >
               <Clock :size="16" />
               <span>今月・今日へ移動</span>
@@ -464,14 +540,14 @@ function selectedDateLabel(dateStr: string): string {
           </div>
 
           <div class="drawer-section">
-            <div class="drawer-section-title">ユーザー切り替え</div>
+            <div class="drawer-section-title">表示ユーザー切り替え</div>
             <button
               v-for="u in users"
               :key="u.id"
               class="drawer-nav-item"
-              :class="{ active: selectedUserId === u.id }"
+              :class="{ active: activeView === 'attendance' && selectedUserId === u.id }"
               type="button"
-              @click="() => { selectedUserId = u.id; closeSidebar() }"
+              @click="() => { activeView = 'attendance'; selectedUserId = u.id; closeSidebar() }"
             >
               <UserIcon :size="16" />
               <span>{{ u.name }}</span>
@@ -479,6 +555,10 @@ function selectedDateLabel(dateStr: string): string {
           </div>
 
           <div class="drawer-footer">
+            <div class="drawer-summary-row">
+              <span>ログイン中</span>
+              <strong>{{ loggedInUser.name }}</strong>
+            </div>
             <div class="drawer-summary-row">
               <span>表示中の出勤日数</span>
               <strong class="mono">{{ workingDaysCount }} 日</strong>
@@ -495,6 +575,10 @@ function selectedDateLabel(dateStr: string): string {
               <WifiOff v-else :size="14" />
               <span>{{ apiConnected ? 'API接続中' : 'API未接続' }}</span>
             </div>
+            <button class="drawer-logout-btn" type="button" @click="handleLogout">
+              <LogOut :size="15" />
+              <span>ログアウト</span>
+            </button>
           </div>
         </aside>
       </div>
@@ -539,37 +623,45 @@ function selectedDateLabel(dateStr: string): string {
           <span>{{ apiConnected ? 'API接続中' : 'API未接続' }}</span>
         </div>
 
-        <div class="month-switcher">
-          <button class="icon-btn" type="button" @click="prevMonth" aria-label="前月">
-            <ChevronLeft :size="18" />
-          </button>
-          <span class="month-label mono">{{ currentYear }}年 {{ String(currentMonth).padStart(2, '0') }}月</span>
-          <button class="icon-btn" type="button" @click="nextMonth" aria-label="翌月">
-            <ChevronRight :size="18" />
-          </button>
-        </div>
+        <template v-if="activeView === 'attendance'">
+          <div class="month-switcher">
+            <button class="icon-btn" type="button" @click="prevMonth" aria-label="前月">
+              <ChevronLeft :size="18" />
+            </button>
+            <span class="month-label mono">{{ currentYear }}年 {{ String(currentMonth).padStart(2, '0') }}月</span>
+            <button class="icon-btn" type="button" @click="nextMonth" aria-label="翌月">
+              <ChevronRight :size="18" />
+            </button>
+          </div>
 
-        <button class="today-btn" type="button" @click="goToday">
-          <Calendar :size="15" />
-          <span>今日</span>
+          <button class="today-btn" type="button" @click="goToday">
+            <Calendar :size="15" />
+            <span>今日</span>
+          </button>
+
+          <div class="user-switcher">
+            <UserIcon :size="15" class="user-switcher-icon" />
+            <select
+              v-model="selectedUserId"
+              class="user-select"
+              aria-label="ユーザー切り替え"
+              :disabled="users.length === 0"
+            >
+              <option v-for="u in users" :key="u.id" :value="u.id">
+                {{ u.name }}
+              </option>
+            </select>
+          </div>
+        </template>
+
+        <button class="today-btn" type="button" @click="handleLogout" title="ログアウト">
+          <LogOut :size="15" />
+          <span>ログアウト</span>
         </button>
-
-        <div class="user-switcher">
-          <UserIcon :size="15" class="user-switcher-icon" />
-          <select
-            v-model="selectedUserId"
-            class="user-select"
-            aria-label="ユーザー切り替え"
-            :disabled="users.length === 0"
-          >
-            <option v-for="u in users" :key="u.id" :value="u.id">
-              {{ u.name }}
-            </option>
-          </select>
-        </div>
       </div>
     </header>
 
+    <template v-if="activeView === 'attendance'">
     <!-- KPI Cards -->
     <section class="kpi-grid">
       <div class="kpi-card">
@@ -877,6 +969,14 @@ function selectedDateLabel(dateStr: string): string {
         </form>
       </aside>
     </main>
+    </template>
+
+    <UserMasterView
+      v-else
+      :users="users"
+      @updated="handleUsersUpdated"
+      @toast="showToast"
+    />
   </div>
 </template>
 
@@ -1111,6 +1211,24 @@ function selectedDateLabel(dateStr: string): string {
   font-size: 12px;
   font-weight: 600;
   padding-top: 4px;
+}
+
+.drawer-logout-btn {
+  margin-top: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 10px;
+  border: 1px solid #fecdd3;
+  background: #fff1f2;
+  color: #be123c;
+  font-size: 13px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
 }
 
 .drawer-enter-active,

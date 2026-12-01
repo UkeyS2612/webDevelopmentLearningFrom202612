@@ -1,11 +1,11 @@
 package com.webDevelopmentLearning.kintai.controller;
 
+import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.entity.User;
-import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.service.UserService;
 import lombok.RequiredArgsConstructor;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
@@ -14,10 +14,29 @@ import java.util.List;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserMapper userMapper;
+    private final UserService userService;
 
     @GetMapping
     public List<User> getUsers() {
-        return userMapper.findAll();
+        return userService.findAll();
+    }
+
+    @PostMapping
+    public ResponseEntity<User> createUser(@RequestBody UserSaveRequest request) {
+        return ResponseEntity.ok(userService.create(request));
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<User> updateUser(
+            @PathVariable Long id,
+            @RequestBody UserSaveRequest request
+    ) {
+        return ResponseEntity.ok(userService.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteUser(@PathVariable Long id) {
+        userService.delete(id);
+        return ResponseEntity.noContent().build();
     }
 }

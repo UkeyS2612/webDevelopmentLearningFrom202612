@@ -5,15 +5,59 @@
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.UserMapper">
 
     <select id="findAll" resultType="User">
-        SELECT id, name, created_at
+        SELECT id, name, login_id, password_hash, created_at
         FROM users
         ORDER BY id ASC
     </select>
 
     <select id="findById" resultType="User">
-        SELECT id, name, created_at
+        SELECT id, name, login_id, password_hash, created_at
         FROM users
         WHERE id = #{id}
     </select>
+
+    <select id="findByLoginId" resultType="User">
+        SELECT id, name, login_id, password_hash, created_at
+        FROM users
+        WHERE login_id = #{loginId}
+    </select>
+
+    <select id="findByName" resultType="User">
+        SELECT id, name, login_id, password_hash, created_at
+        FROM users
+        WHERE name = #{name}
+    </select>
+
+    <select id="countAll" resultType="int">
+        SELECT COUNT(*)
+        FROM users
+    </select>
+
+    <select id="countAttendancesByUserId" resultType="int">
+        SELECT COUNT(*)
+        FROM attendance_records
+        WHERE user_id = #{userId}
+    </select>
+
+    <insert id="insert" parameterType="User" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO users (name, login_id, password_hash, created_at)
+        VALUES (#{name}, #{loginId}, #{passwordHash}, CURRENT_TIMESTAMP)
+    </insert>
+
+    <update id="update" parameterType="User">
+        UPDATE users
+        SET
+            name = #{name},
+            login_id = #{loginId}
+            <if test="passwordHash != null">
+                , password_hash = #{passwordHash}
+            </if>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM users
+        WHERE id = #{id}
+    </delete>
 
 </mapper>

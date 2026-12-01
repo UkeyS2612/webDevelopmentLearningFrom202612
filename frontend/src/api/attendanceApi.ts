@@ -1,5 +1,10 @@
 import { ERROR_MESSAGES } from '../constants/errorMessages'
-import type { AttendanceRecord, User } from '../types/attendance'
+import type {
+  AttendanceRecord,
+  LoginPayload,
+  User,
+  UserSavePayload,
+} from '../types/attendance'
 
 export class OptimisticLockError extends Error {
   constructor(message: string) {
@@ -25,7 +30,10 @@ async function parseErrorMessage(res: Response, fallback: string): Promise<strin
 async function requestApi(url: string, init?: RequestInit): Promise<Response> {
   let res: Response
   try {
-    res = await fetch(url, init)
+    res = await fetch(url, {
+      credentials: 'include',
+      ...init,
+    })
   } catch {
     throw new Error(ERROR_MESSAGES.BACKEND_UNREACHABLE)
   }
@@ -37,12 +45,70 @@ async function requestApi(url: string, init?: RequestInit): Promise<Response> {
   return res
 }
 
+export async function fetchCurrentUser(): Promise<User | null> {
+  const res = await requestApi('/api/auth/me')
+  if (res.status === 401) {
+    return null
+  }
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.LOGIN_FAILED))
+  }
+  return (await res.json()) as User
+}
+
+export async function login(payload: LoginPayload): Promise<User> {
+  const res = await requestApi('/api/auth/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.LOGIN_FAILED))
+  }
+  return (await res.json()) as User
+}
+
+export async function logout(): Promise<void> {
+  await requestApi('/api/auth/logout', { method: 'POST' })
+}
+
 export async function fetchUsers(): Promise<User[]> {
   const res = await requestApi('/api/users')
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.FETCH_USERS_FAILED))
   }
   return (await res.json()) as User[]
+}
+
+export async function createUser(payload: UserSavePayload): Promise<User> {
+  const res = await requestApi('/api/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.USER_SAVE_FAILED))
+  }
+  return (await res.json()) as User
+}
+
+export async function updateUser(id: number, payload: UserSavePayload): Promise<User> {
+  const res = await requestApi(`/api/users/${id}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.USER_SAVE_FAILED))
+  }
+  return (await res.json()) as User
+}
+
+export async function deleteUser(id: number): Promise<void> {
+  const res = await requestApi(`/api/users/${id}`, { method: 'DELETE' })
+  if (!res.ok) {
+    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.USER_DELETE_FAILED))
+  }
 }
 
 export async function fetchMonthlyAttendances(

@@ -12,4 +12,18 @@ public interface UserMapper {
     List<User> findAll();
 
     User findById(@Param("id") Long id);
+
+    User findByLoginId(@Param("loginId") String loginId);
+
+    User findByName(@Param("name") String name);
+
+    int countAll();
+
+    int countAttendancesByUserId(@Param("userId") Long userId);
+
+    int insert(User user);
+
+    int update(User user);
+
+    int deleteById(@Param("id") Long id);
 }

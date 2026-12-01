@@ -11,6 +11,19 @@ export type WorkLocationType = '出社' | '在宅' | '外出'
 export interface User {
   id: number
   name: string
+  loginId: string
+  createdAt?: string
+}
+
+export interface UserSavePayload {
+  name: string
+  loginId: string
+  password?: string
+}
+
+export interface LoginPayload {
+  loginId: string
+  password: string
 }
 
 export interface AttendanceRecord {
