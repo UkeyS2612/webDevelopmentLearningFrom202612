@@ -7,6 +7,7 @@ import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -24,19 +25,19 @@ public class UserService {
     private final UserMapper userMapper;
     private final RoleGroupMapper roleGroupMapper;
     private final PasswordEncoder passwordEncoder;
-    private final CryptoService cryptoService;
+    private final CryptoHelper cryptoHelper;
 
     @Transactional(readOnly = true)
     public List<User> findAll(String prefix) {
-        String key = cryptoService.getCryptoKey();
-        String normalized = cryptoService.normalize(prefix);
+        String key = cryptoHelper.getCryptoKey();
+        String normalized = cryptoHelper.normalize(prefix);
         if (normalized.isEmpty()) {
             return userMapper.findAll(key);
         }
         if (!normalized.matches(HIRAGANA_PATTERN)) {
             throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_HIRAGANA_ONLY);
         }
-        String prefixHmac = cryptoService.computePrefixHmac(normalized);
+        String prefixHmac = cryptoHelper.computePrefixHmac(normalized);
         return userMapper.findByPrefixHmac(prefixHmac, key);
     }
 
@@ -45,13 +46,13 @@ public class UserService {
         int safeSize = Math.min(Math.max(size, 1), 100);
         int safePage = Math.max(page, 1);
 
-        String normalized = cryptoService.normalize(prefix);
+        String normalized = cryptoHelper.normalize(prefix);
         String prefixHmac = null;
         if (!normalized.isEmpty()) {
             if (!normalized.matches(HIRAGANA_PATTERN)) {
                 throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_HIRAGANA_ONLY);
             }
-            prefixHmac = cryptoService.computePrefixHmac(normalized);
+            prefixHmac = cryptoHelper.computePrefixHmac(normalized);
         }
 
         long total = userMapper.countByPrefixHmac(prefixHmac);
@@ -62,7 +63,7 @@ public class UserService {
         int offset = (safePage - 1) * safeSize;
         List<User> items = total == 0
                 ? List.of()
-                : userMapper.findPage(prefixHmac, safeSize, offset, cryptoService.getCryptoKey());
+                : userMapper.findPage(prefixHmac, safeSize, offset, cryptoHelper.getCryptoKey());
 
         return new UserPageResponse(items, total, safePage, safeSize, totalPages);
     }
@@ -83,16 +84,16 @@ public class UserService {
         user.setName(name);
         user.setNameKana(nameKana);
         user.setNameHmac(nameHmac);
-        user.setNamePrefixHmac(cryptoService.computePrefixHmac(nameKana));
+        user.setNamePrefixHmac(cryptoHelper.computePrefixHmac(nameKana));
         user.setLoginId(loginId);
         user.setPasswordHash(passwordEncoder.encode(password));
         user.setRoleGroupId(req.getRoleGroupId());
-        userMapper.insert(user, cryptoService.getCryptoKey());
-        return userMapper.findById(user.getId(), cryptoService.getCryptoKey());
+        userMapper.insert(user, cryptoHelper.getCryptoKey());
+        return userMapper.findById(user.getId(), cryptoHelper.getCryptoKey());
     }
 
     public User update(Long id, UserSaveRequest req) {
-        String key = cryptoService.getCryptoKey();
+        String key = cryptoHelper.getCryptoKey();
         User existing = userMapper.findById(id, key);
         if (existing == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
@@ -120,7 +121,7 @@ public class UserService {
         updated.setName(name);
         updated.setNameKana(nameKana);
         updated.setNameHmac(nameHmac);
-        updated.setNamePrefixHmac(cryptoService.computePrefixHmac(nameKana));
+        updated.setNamePrefixHmac(cryptoHelper.computePrefixHmac(nameKana));
         updated.setLoginId(loginId);
         updated.setRoleGroupId(roleGroupId);
         if (rawPassword != null) {
@@ -131,7 +132,7 @@ public class UserService {
     }
 
     public void delete(Long id) {
-        if (userMapper.findById(id, cryptoService.getCryptoKey()) == null) {
+        if (userMapper.findById(id, cryptoHelper.getCryptoKey()) == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
         if (userMapper.countAll() <= 1) {
@@ -159,8 +160,8 @@ public class UserService {
         if (loginId == null) {
             throw new IllegalArgumentException(ErrorMessages.LOGIN_ID_REQUIRED);
         }
-        String key = cryptoService.getCryptoKey();
-        String nameHmac = cryptoService.computeNameHmac(name);
+        String key = cryptoHelper.getCryptoKey();
+        String nameHmac = cryptoHelper.computeNameHmac(name);
         User sameName = userMapper.findByNameHmac(nameHmac, key);
         if (sameName != null && !sameName.getId().equals(selfId)) {
             throw new OptimisticLockConflictException(ErrorMessages.USER_NAME_ALREADY_EXISTS);
@@ -181,7 +182,7 @@ public class UserService {
     }
 
     private String validateHiragana(String value) {
-        String normalized = cryptoService.normalize(value);
+        String normalized = cryptoHelper.normalize(value);
         if (normalized.isEmpty()) {
             throw new IllegalArgumentException(ErrorMessages.USER_NAME_KANA_REQUIRED);
         }

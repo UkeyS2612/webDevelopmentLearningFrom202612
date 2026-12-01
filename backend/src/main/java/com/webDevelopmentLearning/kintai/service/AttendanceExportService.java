@@ -3,7 +3,9 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.entity.User;
+import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import lombok.RequiredArgsConstructor;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.ss.util.CellRangeAddress;
@@ -38,21 +40,20 @@ public class AttendanceExportService {
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
     private static final String[] WEEKDAYS = {"", "月", "火", "水", "木", "金", "土", "日"};
 
-    private final AttendanceFetchService fetchService;
+    private final AttendanceMapper attendanceMapper;
     private final UserMapper userMapper;
-    private final CryptoService cryptoService;
+    private final CryptoHelper cryptoHelper;
 
     public byte[] exportMonthlyExcel(Long userId, int year, int month) {
-        User user = userMapper.findById(userId, cryptoService.getCryptoKey());
+        User user = userMapper.findById(userId, cryptoHelper.getCryptoKey());
         if (user == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
 
-        List<AttendanceRecord> records = fetchService.getMonthlyRecords(userId, year, month);
+        YearMonth ym = YearMonth.of(year, month);
+        List<AttendanceRecord> records = attendanceMapper.findByDateRange(userId, ym.atDay(1), ym.atEndOfMonth());
         Map<LocalDate, AttendanceRecord> byDate = records.stream()
                 .collect(Collectors.toMap(AttendanceRecord::getWorkDate, Function.identity(), (a, b) -> b));
-
-        YearMonth ym = YearMonth.of(year, month);
         int daysInMonth = ym.lengthOfMonth();
 
         long workingDays = records.stream()

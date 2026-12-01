@@ -5,6 +5,7 @@ import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -29,7 +30,7 @@ public class AttendanceSaveService {
 
     private final AttendanceMapper attendanceMapper;
     private final UserMapper userMapper;
-    private final CryptoService cryptoService;
+    private final CryptoHelper cryptoHelper;
 
     public AttendanceRecord create(AttendanceRecord record) {
         normalizeDefaults(record);
@@ -76,7 +77,7 @@ public class AttendanceSaveService {
         if (record.getUserId() == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_REQUIRED);
         }
-        if (userMapper.findById(record.getUserId(), cryptoService.getCryptoKey()) == null) {
+        if (userMapper.findById(record.getUserId(), cryptoHelper.getCryptoKey()) == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
         if (record.getWorkDate() == null) {

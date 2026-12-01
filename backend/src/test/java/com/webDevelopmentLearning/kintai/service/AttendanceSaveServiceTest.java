@@ -5,6 +5,7 @@ import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -31,7 +32,7 @@ class AttendanceSaveServiceTest {
     private UserMapper userMapper;
 
     @Spy
-    private CryptoService cryptoService = new CryptoService("kintai-dev-secret-key", "kintai-dev-hmac-key");
+    private CryptoHelper cryptoHelper = new CryptoHelper("kintai-dev-secret-key", "kintai-dev-hmac-key");
 
     @InjectMocks
     private AttendanceSaveService service;

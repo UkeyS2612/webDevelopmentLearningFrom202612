@@ -5,6 +5,7 @@ import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.ForbiddenException;
 import com.webDevelopmentLearning.kintai.exception.UnauthorizedException;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -20,13 +21,13 @@ public class AuthService {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
-    private final CryptoService cryptoService;
+    private final CryptoHelper cryptoHelper;
 
     public User authenticate(String loginId, String password) {
         if (loginId == null || loginId.isBlank() || password == null || password.isBlank()) {
             throw new UnauthorizedException(ErrorMessages.LOGIN_FAILED);
         }
-        User user = userMapper.findByLoginId(loginId.trim(), cryptoService.getCryptoKey());
+        User user = userMapper.findByLoginId(loginId.trim(), cryptoHelper.getCryptoKey());
         if (user == null || user.getPasswordHash() == null
                 || !passwordEncoder.matches(password, user.getPasswordHash())) {
             throw new UnauthorizedException(ErrorMessages.LOGIN_FAILED);
@@ -35,7 +36,7 @@ public class AuthService {
     }
 
     public User getById(Long id) {
-        User user = userMapper.findById(id, cryptoService.getCryptoKey());
+        User user = userMapper.findById(id, cryptoHelper.getCryptoKey());
         if (user == null) {
             throw new UnauthorizedException(ErrorMessages.UNAUTHORIZED);
         }

@@ -2,7 +2,9 @@ package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.entity.User;
+import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -23,13 +25,13 @@ import static org.mockito.Mockito.when;
 class AttendanceExportServiceTest {
 
     @Mock
-    private AttendanceFetchService fetchService;
+    private AttendanceMapper attendanceMapper;
 
     @Mock
     private UserMapper userMapper;
 
     @Spy
-    private CryptoService cryptoService = new CryptoService("kintai-dev-secret-key", "kintai-dev-hmac-key");
+    private CryptoHelper cryptoHelper = new CryptoHelper("kintai-dev-secret-key", "kintai-dev-hmac-key");
 
     @InjectMocks
     private AttendanceExportService exportService;
@@ -54,7 +56,8 @@ class AttendanceExportServiceTest {
         rec.setRemarks("テスト備考");
 
         when(userMapper.findById(1L, "kintai-dev-secret-key")).thenReturn(user);
-        when(fetchService.getMonthlyRecords(1L, 2026, 12)).thenReturn(List.of(rec));
+        when(attendanceMapper.findByDateRange(1L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(rec));
 
         byte[] bytes = exportService.exportMonthlyExcel(1L, 2026, 12);
         assertTrue(bytes.length > 0);

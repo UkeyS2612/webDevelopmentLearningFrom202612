@@ -2,7 +2,7 @@ package com.webDevelopmentLearning.kintai.config;
 
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
-import com.webDevelopmentLearning.kintai.service.CryptoService;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -22,19 +22,19 @@ public class UserDataInitializer implements ApplicationRunner {
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
-    private final CryptoService cryptoService;
+    private final CryptoHelper cryptoHelper;
 
     @Override
     public void run(ApplicationArguments args) {
-        String key = cryptoService.getCryptoKey();
+        String key = cryptoHelper.getCryptoKey();
         List<User> users = userMapper.findAll(key);
         for (User user : users) {
             if (user.getPasswordHash() == null || user.getPasswordHash().isBlank()) {
-                user.setNameHmac(cryptoService.computeNameHmac(user.getName()));
+                user.setNameHmac(cryptoHelper.computeNameHmac(user.getName()));
                 String kanaSource = user.getNameKana() != null && !user.getNameKana().isBlank()
                         ? user.getNameKana()
                         : user.getName();
-                user.setNamePrefixHmac(cryptoService.computePrefixHmac(kanaSource));
+                user.setNamePrefixHmac(cryptoHelper.computePrefixHmac(kanaSource));
                 user.setPasswordHash(passwordEncoder.encode(DEFAULT_INITIAL_PASSWORD));
                 userMapper.update(user, key);
             }

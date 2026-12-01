@@ -1,8 +1,8 @@
-package com.webDevelopmentLearning.kintai.service;
+package com.webDevelopmentLearning.kintai.util;
 
 import lombok.Getter;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Service;
+import org.springframework.stereotype.Component;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -11,16 +11,16 @@ import java.security.GeneralSecurityException;
 import java.util.HexFormat;
 
 /**
- * 社員名の pgcrypto 暗号化キーおよび HMAC-SHA256 ブラインドインデックス生成サービス
+ * 社員名・ふりがなの pgcrypto 暗号化キーおよび HMAC-SHA256 ブラインドインデックス生成ヘルパー
  */
-@Service
-public class CryptoService {
+@Component
+public class CryptoHelper {
 
     @Getter
     private final String cryptoKey;
     private final byte[] hmacKeyBytes;
 
-    public CryptoService(
+    public CryptoHelper(
             @Value("${app.crypto.key:kintai-dev-secret-key}") String cryptoKey,
             @Value("${app.crypto.hmac-key:kintai-dev-hmac-key}") String hmacKey
     ) {

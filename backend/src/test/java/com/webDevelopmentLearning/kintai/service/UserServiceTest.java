@@ -6,6 +6,7 @@ import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
+import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -33,7 +34,7 @@ class UserServiceTest {
     private PasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Spy
-    private CryptoService cryptoService = new CryptoService("kintai-dev-secret-key", "kintai-dev-hmac-key");
+    private CryptoHelper cryptoHelper = new CryptoHelper("kintai-dev-secret-key", "kintai-dev-hmac-key");
 
     @InjectMocks
     private UserService userService;
@@ -73,7 +74,7 @@ class UserServiceTest {
                         && "てすとたろう".equals(u.getNameKana())
                         && u.getNameHmac() != null && u.getNameHmac().length() == 64
                         && u.getNamePrefixHmac() != null && u.getNamePrefixHmac().length() == 64
-                        && u.getNamePrefixHmac().equals(cryptoService.computePrefixHmac("てす"))
+                        && u.getNamePrefixHmac().equals(cryptoHelper.computePrefixHmac("てす"))
                         && Long.valueOf(2L).equals(u.getRoleGroupId())
         ), eq("kintai-dev-secret-key"));
     }
@@ -112,7 +113,7 @@ class UserServiceTest {
     @Test
     void findAll_queriesByHiraganaPrefixHmac() {
         userService.findAll("しま");
-        String expectedHmac = cryptoService.computePrefixHmac("しま");
+        String expectedHmac = cryptoHelper.computePrefixHmac("しま");
         verify(userMapper).findByPrefixHmac(expectedHmac, "kintai-dev-secret-key");
     }
 
