@@ -1,0 +1,97 @@
+package com.webDevelopmentLearning.kintai.service;
+
+import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
+import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class AttendanceSaveServiceTest {
+
+    @Mock
+    private AttendanceMapper attendanceMapper;
+
+    @InjectMocks
+    private AttendanceSaveService service;
+
+    private AttendanceRecord validRecord;
+
+    @BeforeEach
+    void setUp() {
+        validRecord = new AttendanceRecord();
+        validRecord.setWorkDate(LocalDate.of(2026, 12, 1));
+        validRecord.setStartTime(LocalTime.of(9, 0));
+        validRecord.setEndTime(LocalTime.of(18, 0));
+        validRecord.setAttendanceType("通常勤務");
+        validRecord.setWorkLocationType("出社");
+    }
+
+    @Test
+    void create_normalizesDefaultsAndInserts() {
+        when(attendanceMapper.findByWorkDate(validRecord.getWorkDate())).thenReturn(null);
+        doAnswer(inv -> {
+            AttendanceRecord r = inv.getArgument(0);
+            r.setId(1L);
+            return 1;
+        }).when(attendanceMapper).insert(any(AttendanceRecord.class));
+        when(attendanceMapper.findById(1L)).thenReturn(validRecord);
+
+        AttendanceRecord result = service.create(validRecord);
+
+        assertNotNull(result);
+        assertEquals(0, validRecord.getBreakMinutes());
+        assertEquals(0, validRecord.getLateNightBreakMinutes());
+        assertEquals(validRecord.getWorkDate(), validRecord.getEndDate());
+        verify(attendanceMapper).insert(validRecord);
+    }
+
+    @Test
+    void create_throwsConflictWhenWorkDateAlreadyExists() {
+        when(attendanceMapper.findByWorkDate(validRecord.getWorkDate())).thenReturn(new AttendanceRecord());
+
+        assertThrows(OptimisticLockConflictException.class, () -> service.create(validRecord));
+        verify(attendanceMapper, never()).insert(any());
+    }
+
+    @Test
+    void create_throwsBadRequestWhenEndTimeBeforeStartTime() {
+        validRecord.setEndTime(LocalTime.of(8, 30));
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(validRecord));
+        verify(attendanceMapper, never()).insert(any());
+    }
+
+    @Test
+    void create_allowsOvernightWhenEndDateIsNextDay() {
+        validRecord.setStartTime(LocalTime.of(22, 0));
+        validRecord.setEndTime(LocalTime.of(5, 0));
+        validRecord.setEndDate(LocalDate.of(2026, 12, 2));
+
+        when(attendanceMapper.findByWorkDate(validRecord.getWorkDate())).thenReturn(null);
+        when(attendanceMapper.insert(any())).thenReturn(1);
+        when(attendanceMapper.findById(any())).thenReturn(validRecord);
+
+        assertDoesNotThrow(() -> service.create(validRecord));
+    }
+
+    @Test
+    void update_throwsConflictWhenOptimisticLockFails() {
+        validRecord.setUpdatedAt(LocalDateTime.of(2026, 12, 1, 10, 0));
+        when(attendanceMapper.updateWithOptimisticLock(any())).thenReturn(0);
+
+        assertThrows(OptimisticLockConflictException.class, () -> service.update(1L, validRecord));
+    }
+}

@@ -45,6 +45,7 @@ const saving = ref(false)
 const isOfflineDemo = ref(false)
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
+const pendingSelectDate = ref<string | null>(null)
 
 const form = reactive<AttendanceRecord>({
   id: undefined,
@@ -89,6 +90,11 @@ async function loadMonth() {
     const res = await fetchMonthlyAttendances(currentYear.value, currentMonth.value)
     records.value = res.data
     isOfflineDemo.value = res.isOfflineDemo
+    if (pendingSelectDate.value) {
+      const target = pendingSelectDate.value
+      pendingSelectDate.value = null
+      selectDate(target)
+    }
   } finally {
     loading.value = false
   }
@@ -185,9 +191,15 @@ function nextMonth() {
 }
 
 function goToday() {
-  currentYear.value = today.getFullYear()
-  currentMonth.value = today.getMonth() + 1
-  selectDate(todayStr)
+  const targetYear = today.getFullYear()
+  const targetMonth = today.getMonth() + 1
+  if (currentYear.value !== targetYear || currentMonth.value !== targetMonth) {
+    pendingSelectDate.value = todayStr
+    currentYear.value = targetYear
+    currentMonth.value = targetMonth
+  } else {
+    selectDate(todayStr)
+  }
 }
 
 function selectDate(dateStr: string) {
@@ -223,10 +235,12 @@ function onWorkDateInput(newDate: string) {
   if (!newDate) return
   const [y, m] = newDate.split('-').map(Number)
   if (y && m && (y !== currentYear.value || m !== currentMonth.value)) {
+    pendingSelectDate.value = newDate
     currentYear.value = y
     currentMonth.value = m
+  } else {
+    selectDate(newDate)
   }
-  selectDate(newDate)
 }
 
 function toggleNextDayEnd() {
@@ -295,6 +309,8 @@ async function handleDelete() {
     await loadMonth()
     selectDate(targetDate)
     showToast(`${targetDate} の勤怠を削除しました`)
+  } catch (err) {
+    showToast(err instanceof Error ? err.message : '削除に失敗しました', 'error')
   } finally {
     saving.value = false
   }

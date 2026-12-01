@@ -117,13 +117,18 @@ export async function saveAttendance(
 }
 
 export async function deleteAttendance(id: number): Promise<ApiResult<void>> {
+  let res: Response
   try {
-    const res = await fetch(`/api/attendances/${id}`, { method: 'DELETE' })
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
-    return { data: undefined, isOfflineDemo: false }
+    res = await fetch(`/api/attendances/${id}`, { method: 'DELETE' })
   } catch {
     const records = loadLocalRecords().filter((r) => r.id !== id)
     saveLocalRecords(records)
     return { data: undefined, isOfflineDemo: true }
   }
+
+  if (!res.ok) {
+    const errBody = (await res.json().catch(() => null)) as { message?: string } | null
+    throw new Error(errBody?.message || `削除に失敗しました (HTTP ${res.status})`)
+  }
+  return { data: undefined, isOfflineDemo: false }
 }
