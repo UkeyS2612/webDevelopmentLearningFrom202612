@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { AttendanceRecord, RoleGroup, User } from '../../types/attendance'
+
+const fetchCurrentUserMock = vi.fn()
+const fetchMonthlyAttendancesMock = vi.fn()
+const fetchUsersMock = vi.fn()
+const fetchRoleGroupsMock = vi.fn()
+const logoutMock = vi.fn()
+
+vi.mock('../../api/attendanceApi', async () => {
+  const actual = await vi.importActual<typeof import('../../api/attendanceApi')>(
+    '../../api/attendanceApi'
+  )
+  return {
+    ...actual,
+    fetchCurrentUser: (...args: unknown[]) => fetchCurrentUserMock(...args),
+    fetchMonthlyAttendances: (...args: unknown[]) => fetchMonthlyAttendancesMock(...args),
+    fetchUsers: (...args: unknown[]) => fetchUsersMock(...args),
+    fetchRoleGroups: (...args: unknown[]) => fetchRoleGroupsMock(...args),
+    logout: (...args: unknown[]) => logoutMock(...args),
+  }
+})
+
+const adminUser: User = {
+  id: 1,
+  name: '管理 太郎',
+  nameKana: 'かんりたろう',
+  loginId: 'admin',
+  roleGroupId: 1,
+  roleGroupCode: 'ADMIN',
+  roleGroupName: '管理者',
+  canViewAll: true,
+}
+
+const sampleRoleGroups: RoleGroup[] = [
+  { id: 1, code: 'ADMIN', name: '管理者', canViewAll: true },
+  { id: 2, code: 'GENERAL', name: '一般', canViewAll: false },
+]
+
+describe('useAppState', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    fetchCurrentUserMock.mockReset()
+    fetchMonthlyAttendancesMock.mockReset()
+    fetchUsersMock.mockReset()
+    fetchRoleGroupsMock.mockReset()
+    logoutMock.mockReset()
+  })
+
+  it('ensureAuthChecked は初回のみ /api/auth/me を呼び出してユーザーと初期データを読み込む', async () => {
+    fetchCurrentUserMock.mockResolvedValue(adminUser)
+    fetchUsersMock.mockResolvedValue([adminUser])
+    fetchRoleGroupsMock.mockResolvedValue(sampleRoleGroups)
+    fetchMonthlyAttendancesMock.mockResolvedValue([])
+
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+
+    await Promise.all([state.ensureAuthChecked(), state.ensureAuthChecked()])
+
+    expect(fetchCurrentUserMock).toHaveBeenCalledTimes(1)
+    expect(state.authChecked.value).toBe(true)
+    expect(state.loggedInUser.value).toEqual(adminUser)
+    expect(state.canViewAll.value).toBe(true)
+    expect(state.selectedUserId.value).toBe(1)
+  })
+
+  it('prevMonth / nextMonth で年跨ぎの年月移動が正しく行われる', async () => {
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+
+    state.currentYear.value = 2026
+    state.currentMonth.value = 1
+    state.prevMonth()
+    expect(state.currentYear.value).toBe(2025)
+    expect(state.currentMonth.value).toBe(12)
+
+    state.nextMonth()
+    expect(state.currentYear.value).toBe(2026)
+    expect(state.currentMonth.value).toBe(1)
+  })
+
+  it('月次サマリー集計で有給・欠勤を除外した出勤日数・在宅日数・実働時間を算出する', async () => {
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+
+    const records: AttendanceRecord[] = [
+      {
+        id: 1,
+        userId: 1,
+        workDate: '2026-12-01',
+        startTime: '09:00',
+        endTime: '18:00',
+        endDate: '2026-12-01',
+        breakMinutes: 60,
+        lateNightBreakMinutes: 0,
+        attendanceType: '通常勤務',
+        workLocationType: '在宅',
+        remarks: '',
+      },
+      {
+        id: 2,
+        userId: 1,
+        workDate: '2026-12-02',
+        startTime: '',
+        endTime: '',
+        endDate: '2026-12-02',
+        breakMinutes: 0,
+        lateNightBreakMinutes: 0,
+        attendanceType: '有給休暇',
+        workLocationType: null,
+        remarks: '',
+      },
+      {
+        id: 3,
+        userId: 1,
+        workDate: '2026-12-03',
+        startTime: '09:00',
+        endTime: '13:00',
+        endDate: '2026-12-03',
+        breakMinutes: 0,
+        lateNightBreakMinutes: 0,
+        attendanceType: '午後半休',
+        workLocationType: '出社',
+        remarks: '',
+      },
+    ]
+
+    state.records.value = records
+
+    expect(state.workingDaysCount.value).toBe(2)
+    expect(state.remoteDaysCount.value).toBe(1)
+    expect(state.leaveDaysCount.value).toBe(2)
+    expect(state.totalWorkingMinutes.value).toBe(720)
+  })
+
+  it('handleGlobalError は楽観的ロック競合時にトースト表示と最新データの再取得を行う', async () => {
+    fetchMonthlyAttendancesMock.mockResolvedValue([])
+    const { OptimisticLockError } = await import('../../api/attendanceApi')
+    const { handleGlobalError, useAppState } = await import('../useAppState')
+    const state = useAppState()
+
+    state.selectedUserId.value = 1
+    fetchMonthlyAttendancesMock.mockClear()
+
+    handleGlobalError(new OptimisticLockError('他ユーザーにより更新済みです。'))
+
+    expect(state.toastType.value).toBe('error')
+    expect(state.toastMessage.value).toBe('他ユーザーにより更新済みです。')
+    expect(fetchMonthlyAttendancesMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('handleLogout でログインユーザーと一覧データがクリアされる', async () => {
+    logoutMock.mockResolvedValue(undefined)
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+
+    state.loggedInUser.value = adminUser
+    state.users.value = [adminUser]
+    state.selectedUserId.value = 1
+
+    await state.handleLogout()
+
+    expect(logoutMock).toHaveBeenCalledTimes(1)
+    expect(state.loggedInUser.value).toBeNull()
+    expect(state.users.value).toEqual([])
+    expect(state.selectedUserId.value).toBeNull()
+    expect(state.records.value).toEqual([])
+  })
+})
