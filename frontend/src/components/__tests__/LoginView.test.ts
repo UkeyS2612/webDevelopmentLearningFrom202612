@@ -29,7 +29,7 @@ describe('LoginView.vue', () => {
   it('ログイン成功時に認証API・初期データ読込を呼び出し勤務表画面へ遷移する', async () => {
     const fakeUser = {
       id: 1,
-      name: '管理太郎',
+      name: '管理 太郎',
       nameKana: 'かんりたろう',
       loginId: 'admin',
       roleGroupId: 1,

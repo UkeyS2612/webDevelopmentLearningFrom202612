@@ -40,7 +40,7 @@ class AttendanceExportServiceTest {
     void exportMonthlyExcel_buildsReadableWorkbookWithSummary() throws Exception {
         User user = new User();
         user.setId(1L);
-        user.setName("管理太郎");
+        user.setName("管理 太郎");
         user.setLoginId("admin");
 
         AttendanceRecord rec = new AttendanceRecord();

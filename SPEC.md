@@ -19,7 +19,7 @@
 
 ### 2.0 ログイン画面
 - 未ログイン時（`GET /api/auth/me` が `401 Unauthorized`）はログイン画面（`LoginView.vue`）を表示する。
-- `loginId` と `password` を入力して `POST /api/auth/login` で認証し、成功時にセッションを確立して勤務表画面へ遷移する（初期アカウント: `admin` / `user`、初期パスワード: `pass1234`）。
+- `loginId` と `password` を入力して `POST /api/auth/login` で認証し、成功時にセッションを確立して勤務表画面へ遷移する（初期アカウント: 管理者 `admin` / 一般 `user`、初期パスワード: `pass1234`）。
 - ヘッダーおよびサイドメニューから `POST /api/auth/logout` でログアウトできる。
 
 ### 2.1 ヘッダー・サイドメニュー
@@ -81,13 +81,13 @@
 | カラム名 | 型 | 制約 | 説明 |
 | --- | --- | --- | --- |
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
-| `name_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化した氏名（初期値: `管理太郎`, `一般花子`） |
+| `name_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化した氏名（初期値: `管理 太郎`, `一般 花子`） |
 | `name_kana_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化したふりがな（初期値: `かんりたろう`, `いっぱんはなこ`） |
 | `name_hmac` | `VARCHAR(64)` | `NOT NULL UNIQUE` | 氏名全文の `HMAC-SHA256`（重複チェック用） |
 | `name_prefix_hmac` | `VARCHAR(64)` | `NOT NULL` | ふりがな先頭2文字の `HMAC-SHA256`（ブラインドインデックス検索用） |
 | `login_id` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ログインID（初期値: `admin`, `user`） |
-| `password_hash` | `VARCHAR(255)` | `NULL` 可（起動時補完） | BCrypt ハッシュ化パスワード（初期値 `pass1234`） |
-| `role_group_id` | `BIGINT` | `NOT NULL REFERENCES role_groups(id)` | 権限グループID（`admin`, `user`: `ADMIN`） |
+| `password_hash` | `VARCHAR(255)` | `NULL` 可 | BCrypt ハッシュ化パスワード（初期値 `pass1234`） |
+| `role_group_id` | `BIGINT` | `NOT NULL REFERENCES role_groups(id)` | 権限グループID（`admin`: `ADMIN`, `user`: `GENERAL`） |
 | `created_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 作成日時 |
 
 ### `attendance_records` テーブル

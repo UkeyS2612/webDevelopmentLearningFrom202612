@@ -113,8 +113,8 @@ class UserServiceTest {
 
     @Test
     void findAll_queriesByHiraganaPrefixHmac() {
-        userService.findAll("しま");
-        String expectedHmac = cryptoHelper.computePrefixHmac("しま");
+        userService.findAll("かん");
+        String expectedHmac = cryptoHelper.computePrefixHmac("かん");
         verify(userMapper).findByPrefixHmac(expectedHmac, "kintai-dev-secret-key");
     }
 
@@ -141,7 +141,7 @@ class UserServiceTest {
     void update_onlyUpdatesProvidedFields() {
         User existing = new User();
         existing.setId(2L);
-        existing.setName("一般花子");
+        existing.setName("一般 花子");
         existing.setNameKana("いっぱんはなこ");
         existing.setLoginId("user");
         existing.setRoleGroupId(2L);

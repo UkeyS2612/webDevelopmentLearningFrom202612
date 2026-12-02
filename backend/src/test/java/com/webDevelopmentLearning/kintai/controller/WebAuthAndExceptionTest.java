@@ -66,7 +66,7 @@ class WebAuthAndExceptionTest {
     void publicLoginEndpoint_allowsUnauthenticatedRequest() throws Exception {
         User user = new User();
         user.setId(1L);
-        user.setName("管理太郎");
+        user.setName("管理 太郎");
         user.setNameKana("かんりたろう");
         user.setLoginId("admin");
         user.setRoleGroupId(1L);
