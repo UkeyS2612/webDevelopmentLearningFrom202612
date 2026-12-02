@@ -8,11 +8,10 @@ import { useRouter } from 'vue-router'
 import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, UserPlus, Users, X } from 'lucide-vue-next'
 import { fetchUsersPage } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
-import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { User } from '../types/attendance'
 
 const router = useRouter()
-const { showToast } = useAppState()
+const { withLoading } = useAppState()
 
 const loading = ref(false)
 const searchPrefix = ref('')
@@ -45,8 +44,7 @@ const pageNumbers = computed(() => {
 
 /** 現在の検索条件・ページ番号・表示件数で社員一覧 API を呼び出す */
 async function loadPage() {
-  loading.value = true
-  try {
+  await withLoading(loading, async () => {
     const res = await fetchUsersPage(
       currentPage.value,
       pageSize.value,
@@ -56,14 +54,7 @@ async function loadPage() {
     total.value = res.total
     currentPage.value = res.page
     totalPages.value = res.totalPages
-  } catch (err) {
-    showToast(
-      err instanceof Error ? err.message : ERROR_MESSAGES.FETCH_USERS_FAILED,
-      'error'
-    )
-  } finally {
-    loading.value = false
-  }
+  })
 }
 
 onMounted(() => {

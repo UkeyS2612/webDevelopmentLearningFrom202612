@@ -18,13 +18,11 @@ import {
   Trash2,
 } from 'lucide-vue-next'
 import {
-  OptimisticLockError,
   deleteAttendance,
   downloadAttendanceExcel,
   saveAttendance,
 } from '../api/attendanceApi'
 import { formatDate, todayStr, useAppState } from '../composables/useAppState'
-import { ERROR_MESSAGES } from '../constants/errorMessages'
 import {
   ATTENDANCE_TYPES,
   WORK_LOCATION_TYPES,
@@ -50,6 +48,7 @@ const {
   leaveDaysCount,
   showToast,
   loadMonth,
+  withLoading,
 } = useAppState()
 
 const saving = ref(false)
@@ -58,19 +57,14 @@ const exporting = ref(false)
 /** 選択中の社員・年月の勤怠データを Excel (.xlsx) としてダウンロードする */
 async function handleExportExcel() {
   if (selectedUserId.value === null) return
-  exporting.value = true
-  try {
+  await withLoading(exporting, async () => {
     await downloadAttendanceExcel(
-      selectedUserId.value,
+      selectedUserId.value!,
       currentYear.value,
       currentMonth.value
     )
     showToast(`${currentYear.value}年${String(currentMonth.value).padStart(2, '0')}月の Excel を出力しました`)
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.EXPORT_FAILED, 'error')
-  } finally {
-    exporting.value = false
-  }
+  })
 }
 
 const form = reactive<AttendanceRecord>({
@@ -244,46 +238,31 @@ function applyPreset(preset: 'office' | 'remote' | 'paid') {
   }
 }
 
-/** 勤怠フォームを保存する（楽観的ロック競合時は最新データを再取得してエラー通知） */
+/** 勤怠フォームを保存する（楽観的ロック競合時はグローバルエラーハンドラで最新データを再取得） */
 async function handleSave() {
   if (!form.workDate || selectedUserId.value === null) return
   const wasUpdate = Boolean(form.id)
-  saving.value = true
-  try {
-    const saved = await saveAttendance({ ...form, userId: selectedUserId.value })
+  pendingSelectDate.value = form.workDate
+  await withLoading(saving, async () => {
+    const saved = await saveAttendance({ ...form, userId: selectedUserId.value! })
     apiConnected.value = true
     await loadMonth()
     selectDate(saved.workDate)
     showToast(`${form.workDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`)
-  } catch (err) {
-    if (err instanceof OptimisticLockError) {
-      await loadMonth()
-      selectDate(form.workDate)
-      showToast(err.message, 'error')
-    } else {
-      showToast(err instanceof Error ? err.message : ERROR_MESSAGES.SAVE_FAILED, 'error')
-    }
-  } finally {
-    saving.value = false
-  }
+  })
 }
 
 /** 表示中の勤怠レコードを削除する */
 async function handleDelete() {
   if (!form.id) return
-  saving.value = true
-  try {
-    await deleteAttendance(form.id)
+  await withLoading(saving, async () => {
+    await deleteAttendance(form.id!)
     apiConnected.value = true
     const targetDate = form.workDate
     await loadMonth()
     selectDate(targetDate)
     showToast(`${targetDate} の勤怠を削除しました`)
-  } catch (err) {
-    showToast(err instanceof Error ? err.message : ERROR_MESSAGES.DELETE_FAILED, 'error')
-  } finally {
-    saving.value = false
-  }
+  })
 }
 
 function attendanceBadgeClass(type: AttendanceType): string {

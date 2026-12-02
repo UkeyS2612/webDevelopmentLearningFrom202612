@@ -8,12 +8,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, Pencil, Save } from 'lucide-vue-next'
 import { updateUser } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
-import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { User } from '../types/attendance'
 
 const route = useRoute()
 const router = useRouter()
-const { users, roleGroups, handleUsersUpdated, showToast } = useAppState()
+const { users, roleGroups, handleUsersUpdated, showToast, withLoading } = useAppState()
 
 const saving = ref(false)
 const routeId = computed(() => {
@@ -85,26 +84,18 @@ watch(targetUserId, () => {
 /** 入力された項目のみを PATCH 送信して社員情報を更新する */
 async function handleUpdate() {
   if (!beforeUser.value || !hasAnyChange.value) return
-  saving.value = true
-  try {
-    await updateUser(beforeUser.value.id, {
+  await withLoading(saving, async () => {
+    await updateUser(beforeUser.value!.id, {
       name: afterForm.name.trim() || undefined,
       nameKana: afterForm.nameKana.trim() || undefined,
       loginId: afterForm.loginId.trim() || undefined,
       roleGroupId: afterForm.roleGroupId === '' ? undefined : afterForm.roleGroupId,
       password: afterForm.password || undefined,
     })
-    showToast(`ID:${beforeUser.value.id} のユーザー情報を修正しました`, 'success')
+    showToast(`ID:${beforeUser.value!.id} のユーザー情報を修正しました`, 'success')
     await handleUsersUpdated()
     resetAfterForm()
-  } catch (err) {
-    showToast(
-      err instanceof Error ? err.message : ERROR_MESSAGES.USER_SAVE_FAILED,
-      'error'
-    )
-  } finally {
-    saving.value = false
-  }
+  })
 }
 </script>
 

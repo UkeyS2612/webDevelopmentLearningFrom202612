@@ -8,10 +8,9 @@ import { useRouter } from 'vue-router'
 import { ArrowLeft, Save, UserPlus } from 'lucide-vue-next'
 import { createUser } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
-import { ERROR_MESSAGES } from '../constants/errorMessages'
 
 const router = useRouter()
-const { roleGroups, handleUsersUpdated, showToast } = useAppState()
+const { roleGroups, handleUsersUpdated, showToast, withLoading } = useAppState()
 
 const saving = ref(false)
 
@@ -46,8 +45,7 @@ function resetForm() {
 
 /** 社員登録APIを呼び出し、成功後に一覧キャッシュを更新してフォームを初期化する */
 async function handleCreate() {
-  saving.value = true
-  try {
+  await withLoading(saving, async () => {
     await createUser({
       name: form.name,
       nameKana: form.nameKana,
@@ -58,14 +56,7 @@ async function handleCreate() {
     showToast(`${form.name} を登録しました`, 'success')
     await handleUsersUpdated()
     resetForm()
-  } catch (err) {
-    showToast(
-      err instanceof Error ? err.message : ERROR_MESSAGES.USER_SAVE_FAILED,
-      'error'
-    )
-  } finally {
-    saving.value = false
-  }
+  })
 }
 </script>
 

@@ -1,5 +1,6 @@
-import { computed, ref, watch } from 'vue'
+import { computed, ref, watch, type Ref } from 'vue'
 import {
+  OptimisticLockError,
   fetchCurrentUser,
   fetchMonthlyAttendances,
   fetchRoleGroups,
@@ -225,6 +226,32 @@ function goToday() {
   }
 }
 
+/**
+ * ローディングフラグの ON/OFF だけを担う共通ラッパー（catch は書かず上位エラーハンドラに委譲する）。
+ */
+async function withLoading(loadingRef: Ref<boolean>, fn: () => Promise<void>): Promise<void> {
+  loadingRef.value = true
+  try {
+    await fn()
+  } finally {
+    loadingRef.value = false
+  }
+}
+
+/**
+ * コンポーネント内で捕捉されなかったエラーを一括で吸い取り、トースト通知を行うグローバルハンドラ。
+ * 楽観的ロック競合（OptimisticLockError）の場合は最新データの再取得も行う。
+ */
+export function handleGlobalError(err: unknown): void {
+  if (err instanceof OptimisticLockError) {
+    showToast(err.message, 'error')
+    void loadMonth()
+    return
+  }
+  const message = err instanceof Error ? err.message : '予期しないエラーが発生しました'
+  showToast(message, 'error')
+}
+
 // 年・月・対象社員のいずれかが変更されたら自動的に月次勤怠を再取得する
 watch([currentYear, currentMonth, selectedUserId], ([, , newUserId]) => {
   if (newUserId === null) return
@@ -267,5 +294,6 @@ export function useAppState() {
     prevMonth,
     nextMonth,
     goToday,
+    withLoading,
   }
 }

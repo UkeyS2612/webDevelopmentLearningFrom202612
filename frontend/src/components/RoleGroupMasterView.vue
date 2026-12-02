@@ -11,10 +11,9 @@ import {
   updateRoleGroup,
 } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
-import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { RoleGroup } from '../types/attendance'
 
-const { roleGroups, handleRoleGroupsUpdated, showToast } = useAppState()
+const { roleGroups, handleRoleGroupsUpdated, showToast, withLoading } = useAppState()
 
 const saving = ref(false)
 const form = reactive<{
@@ -51,8 +50,7 @@ function resetForm() {
 
 /** 権限グループを登録または更新し、アプリ全体の権限グループ一覧を更新する */
 async function handleSave() {
-  saving.value = true
-  try {
+  await withLoading(saving, async () => {
     const isUpdate = Boolean(form.id)
     if (isUpdate && form.id) {
       await updateRoleGroup(form.id, {
@@ -71,33 +69,18 @@ async function handleSave() {
     }
     await handleRoleGroupsUpdated()
     resetForm()
-  } catch (err) {
-    showToast(
-      err instanceof Error ? err.message : ERROR_MESSAGES.ROLE_GROUP_SAVE_FAILED,
-      'error'
-    )
-  } finally {
-    saving.value = false
-  }
+  })
 }
 
 async function handleDelete() {
   if (!form.id) return
-  saving.value = true
-  try {
+  await withLoading(saving, async () => {
     const targetName = form.name
-    await deleteRoleGroup(form.id)
+    await deleteRoleGroup(form.id!)
     showToast(`権限グループ「${targetName}」を削除しました`, 'success')
     await handleRoleGroupsUpdated()
     resetForm()
-  } catch (err) {
-    showToast(
-      err instanceof Error ? err.message : ERROR_MESSAGES.ROLE_GROUP_DELETE_FAILED,
-      'error'
-    )
-  } finally {
-    saving.value = false
-  }
+  })
 }
 
 function formatCreatedAt(val?: string): string {

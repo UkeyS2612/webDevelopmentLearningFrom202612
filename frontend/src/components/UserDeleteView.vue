@@ -8,12 +8,11 @@ import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowLeft, Trash2 } from 'lucide-vue-next'
 import { deleteUser } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
-import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type { User } from '../types/attendance'
 
 const route = useRoute()
 const router = useRouter()
-const { users, handleUsersUpdated, showToast } = useAppState()
+const { users, handleUsersUpdated, showToast, withLoading } = useAppState()
 
 const deleting = ref(false)
 const routeId = computed(() => {
@@ -49,21 +48,13 @@ const targetUser = computed<User | null>(
 /** 選択中の社員を削除し、一覧キャッシュを更新してユーザー一覧へ遷移する */
 async function handleDelete() {
   if (!targetUser.value) return
-  deleting.value = true
-  try {
-    const name = targetUser.value.name
-    await deleteUser(targetUser.value.id)
+  await withLoading(deleting, async () => {
+    const name = targetUser.value!.name
+    await deleteUser(targetUser.value!.id)
     showToast(`${name} を削除しました`, 'success')
     await handleUsersUpdated()
     await router.push({ name: 'user-list' })
-  } catch (err) {
-    showToast(
-      err instanceof Error ? err.message : ERROR_MESSAGES.USER_DELETE_FAILED,
-      'error'
-    )
-  } finally {
-    deleting.value = false
-  }
+  })
 }
 </script>
 
