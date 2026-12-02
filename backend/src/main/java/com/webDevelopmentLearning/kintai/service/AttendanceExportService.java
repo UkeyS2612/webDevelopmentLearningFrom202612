@@ -147,7 +147,8 @@ public class AttendanceExportService {
 
                 if (rec != null) {
                     setCell(row, 2, nullSafe(rec.getAttendanceType()), center);
-                    setCell(row, 3, nullSafe(rec.getWorkLocationType()), center);
+                    setCell(row, 3, rec.getWorkLocationType() != null && !rec.getWorkLocationType().isBlank()
+                            ? rec.getWorkLocationType() : "—", center);
                     setCell(row, 4, rec.getStartTime() != null ? rec.getStartTime().format(TIME_FMT) : "—", center);
 
                     String endText = "—";

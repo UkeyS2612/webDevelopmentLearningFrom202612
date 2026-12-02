@@ -107,7 +107,7 @@
 | `break_minutes` | `INTEGER` | `NOT NULL DEFAULT 0` | 休憩時間（分） |
 | `late_night_break_minutes` | `INTEGER` | `NOT NULL DEFAULT 0` | 深夜休憩時間（分） |
 | `attendance_type` | `VARCHAR(30)` | `NOT NULL` | 勤怠区分 |
-| `work_location_type` | `VARCHAR(30)` | `NOT NULL` | 在宅区分 |
+| `work_location_type` | `VARCHAR(30)` | `NULL` 可 | 在宅区分（有給休暇・欠勤時は `NULL`） |
 | `remarks` | `TEXT` | `NULL` 可 | 備考 |
 | `created_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 作成日時 |
 | `updated_at` | `TIMESTAMP` | `NOT NULL DEFAULT CURRENT_TIMESTAMP` | 更新日時（楽観的排他キー） |

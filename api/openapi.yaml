@@ -698,7 +698,8 @@ components:
           description: 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤
         workLocationType:
           type: string
-          description: 出社 / 在宅 / 外出
+          nullable: true
+          description: 出社 / 在宅 / 外出（有給休暇・欠勤時は null）
         remarks:
           type: string
 
@@ -746,7 +747,8 @@ components:
           description: 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤
         workLocationType:
           type: string
-          description: 出社 / 在宅 / 外出
+          nullable: true
+          description: 出社 / 在宅 / 外出（有給休暇・欠勤時は null）
         remarks:
           type: string
         updatedAt:
@@ -801,7 +803,8 @@ components:
           description: 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤
         workLocationType:
           type: string
-          description: 出社 / 在宅 / 外出
+          nullable: true
+          description: 出社 / 在宅 / 外出（有給休暇・欠勤時は null）
         remarks:
           type: string
         createdAt:

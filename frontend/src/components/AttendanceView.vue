@@ -157,6 +157,20 @@ const monthRows = computed<DayRow[]>(() => {
 
 const formWorkingMinutes = computed(() => calcWorkingMinutes(form))
 const isNextDayEnd = computed(() => Boolean(form.endDate && form.endDate > form.workDate))
+const isLocationDisabled = computed(
+  () => form.attendanceType === '有給休暇' || form.attendanceType === '欠勤'
+)
+
+watch(
+  () => form.attendanceType,
+  (type) => {
+    if (type === '有給休暇' || type === '欠勤') {
+      form.workLocationType = null
+    } else if (!form.workLocationType) {
+      form.workLocationType = '出社'
+    }
+  }
+)
 
 /** 指定した勤務日のデータをフォームへ読み込む（未登録日の場合は初期値をセット） */
 function selectDate(dateStr: string) {
@@ -234,7 +248,7 @@ function applyPreset(preset: 'office' | 'remote' | 'paid') {
     form.breakMinutes = 0
     form.lateNightBreakMinutes = 0
     form.attendanceType = '有給休暇'
-    form.workLocationType = '出社'
+    form.workLocationType = null
   }
 }
 
@@ -415,7 +429,7 @@ function selectedDateLabel(dateStr: string): string {
 
                 <td>
                   <span
-                    v-if="row.record"
+                    v-if="row.record && row.record.workLocationType"
                     class="loc-badge"
                     :class="locationBadgeClass(row.record.workLocationType)"
                   >
@@ -559,7 +573,10 @@ function selectedDateLabel(dateStr: string): string {
           </div>
 
           <div class="field">
-            <label>在宅区分</label>
+            <label>
+              在宅区分
+              <span v-if="isLocationDisabled" class="field-hint">（有給休暇・欠勤時は不要）</span>
+            </label>
             <div class="segmented">
               <button
                 v-for="loc in WORK_LOCATION_TYPES"
@@ -567,6 +584,7 @@ function selectedDateLabel(dateStr: string): string {
                 type="button"
                 class="seg-btn"
                 :class="{ active: form.workLocationType === loc }"
+                :disabled="isLocationDisabled"
                 @click="form.workLocationType = loc"
               >
                 <Building2 v-if="loc === '出社'" :size="14" />
@@ -1110,6 +1128,17 @@ function selectedDateLabel(dateStr: string): string {
   background: var(--surface-solid);
   color: var(--accent);
   box-shadow: var(--shadow-sm);
+}
+
+.seg-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.field-hint {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--text-muted);
 }
 
 .calc-preview {

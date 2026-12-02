@@ -294,8 +294,8 @@ export interface components {
             lateNightBreakMinutes: number;
             /** @description 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤 */
             attendanceType: string;
-            /** @description 出社 / 在宅 / 外出 */
-            workLocationType: string;
+            /** @description 出社 / 在宅 / 外出（有給休暇・欠勤時は null） */
+            workLocationType: string | null;
             remarks: string;
         };
         AttendanceUpdateRequest: {
@@ -315,8 +315,8 @@ export interface components {
             lateNightBreakMinutes: number;
             /** @description 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤 */
             attendanceType: string;
-            /** @description 出社 / 在宅 / 外出 */
-            workLocationType: string;
+            /** @description 出社 / 在宅 / 外出（有給休暇・欠勤時は null） */
+            workLocationType: string | null;
             remarks: string;
             /**
              * Format: date-time
@@ -343,8 +343,8 @@ export interface components {
             lateNightBreakMinutes: number;
             /** @description 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤 */
             attendanceType: string;
-            /** @description 出社 / 在宅 / 外出 */
-            workLocationType: string;
+            /** @description 出社 / 在宅 / 外出（有給休暇・欠勤時は null） */
+            workLocationType: string | null;
             remarks: string;
             /** Format: date-time */
             createdAt?: string;

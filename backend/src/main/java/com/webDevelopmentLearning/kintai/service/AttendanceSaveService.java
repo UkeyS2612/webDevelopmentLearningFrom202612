@@ -30,6 +30,10 @@ public class AttendanceSaveService {
     private static final Set<String> VALID_WORK_LOCATION_TYPES = Set.of(
             "出社", "在宅", "外出"
     );
+    /** 在宅区分を不要（NULL）とする勤怠区分 */
+    private static final Set<String> NO_LOCATION_ATTENDANCE_TYPES = Set.of(
+            "有給休暇", "欠勤"
+    );
 
     private final AttendanceMapper attendanceMapper;
     private final UserMapper userMapper;
@@ -93,6 +97,7 @@ public class AttendanceSaveService {
 
     /**
      * 未指定の数値項目を 0 に、未指定の終了日を勤務日と同日に補完する。
+     * 有給休暇・欠勤の場合は在宅区分を常に null へ正規化する。
      */
     private void normalizeDefaults(AttendanceRecord record) {
         if (record.getBreakMinutes() == null) {
@@ -103,6 +108,9 @@ public class AttendanceSaveService {
         }
         if (record.getEndDate() == null) {
             record.setEndDate(record.getWorkDate());
+        }
+        if (NO_LOCATION_ATTENDANCE_TYPES.contains(record.getAttendanceType())) {
+            record.setWorkLocationType(null);
         }
     }
 
@@ -123,8 +131,10 @@ public class AttendanceSaveService {
         if (record.getAttendanceType() == null || !VALID_ATTENDANCE_TYPES.contains(record.getAttendanceType())) {
             throw new IllegalArgumentException(ErrorMessages.INVALID_ATTENDANCE_TYPE);
         }
-        if (record.getWorkLocationType() == null || !VALID_WORK_LOCATION_TYPES.contains(record.getWorkLocationType())) {
-            throw new IllegalArgumentException(ErrorMessages.INVALID_WORK_LOCATION_TYPE);
+        if (!NO_LOCATION_ATTENDANCE_TYPES.contains(record.getAttendanceType())) {
+            if (record.getWorkLocationType() == null || !VALID_WORK_LOCATION_TYPES.contains(record.getWorkLocationType())) {
+                throw new IllegalArgumentException(ErrorMessages.INVALID_WORK_LOCATION_TYPE);
+            }
         }
         if (record.getBreakMinutes() < 0 || record.getLateNightBreakMinutes() < 0) {
             throw new IllegalArgumentException(ErrorMessages.NEGATIVE_BREAK_MINUTES);

@@ -138,4 +138,28 @@ class AttendanceSaveServiceTest {
         assertThrows(OptimisticLockConflictException.class, () -> service.delete(1L));
         verify(attendanceMapper, never()).deleteById(any());
     }
+
+    @Test
+    void create_clearsWorkLocationTypeForPaidLeaveAndAbsence() {
+        validRecord.setAttendanceType("有給休暇");
+        validRecord.setWorkLocationType("出社");
+        validRecord.setStartTime(null);
+        validRecord.setEndTime(null);
+        when(attendanceMapper.findByWorkDate(1L, validRecord.getWorkDate())).thenReturn(null);
+        when(attendanceMapper.insert(any())).thenReturn(1);
+        when(attendanceMapper.findByDateRange(1L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(validRecord));
+
+        service.create(validRecord);
+        assertNull(validRecord.getWorkLocationType());
+    }
+
+    @Test
+    void create_throwsBadRequestWhenWorkLocationTypeMissingForWorkingDay() {
+        validRecord.setAttendanceType("通常勤務");
+        validRecord.setWorkLocationType(null);
+
+        assertThrows(IllegalArgumentException.class, () -> service.create(validRecord));
+        verify(attendanceMapper, never()).insert(any());
+    }
 }

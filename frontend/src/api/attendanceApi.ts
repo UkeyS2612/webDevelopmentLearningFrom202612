@@ -235,7 +235,10 @@ export async function saveAttendance(record: AttendanceFormState): Promise<Atten
     breakMinutes: Number(record.breakMinutes) || 0,
     lateNightBreakMinutes: Number(record.lateNightBreakMinutes) || 0,
     attendanceType: record.attendanceType,
-    workLocationType: record.workLocationType,
+    workLocationType:
+      record.attendanceType === '有給休暇' || record.attendanceType === '欠勤'
+        ? null
+        : record.workLocationType || '出社',
     remarks: record.remarks || '',
   }
 

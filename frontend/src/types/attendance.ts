@@ -27,7 +27,7 @@ export type AttendanceRecord = Omit<
   'attendanceType' | 'workLocationType'
 > & {
   attendanceType: AttendanceType
-  workLocationType: WorkLocationType
+  workLocationType: WorkLocationType | null
 }
 
 export type AttendanceCreatePayload = Omit<
@@ -35,7 +35,7 @@ export type AttendanceCreatePayload = Omit<
   'attendanceType' | 'workLocationType'
 > & {
   attendanceType: AttendanceType
-  workLocationType: WorkLocationType
+  workLocationType: WorkLocationType | null
 }
 
 export type AttendanceUpdatePayload = Omit<
@@ -43,7 +43,7 @@ export type AttendanceUpdatePayload = Omit<
   'attendanceType' | 'workLocationType'
 > & {
   attendanceType: AttendanceType
-  workLocationType: WorkLocationType
+  workLocationType: WorkLocationType | null
 }
 
 /** 勤怠入力フォーム用の状態型（新規登録時は id / updatedAt なし、更新時はあり） */

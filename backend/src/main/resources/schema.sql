@@ -191,7 +191,7 @@ CREATE TABLE IF NOT EXISTS attendance_records (
     break_minutes INTEGER NOT NULL DEFAULT 0,
     late_night_break_minutes INTEGER NOT NULL DEFAULT 0,
     attendance_type VARCHAR(30) NOT NULL,
-    work_location_type VARCHAR(30) NOT NULL,
+    work_location_type VARCHAR(30),
     remarks TEXT,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -212,6 +212,15 @@ ALTER TABLE attendance_records
 
 CREATE UNIQUE INDEX IF NOT EXISTS uq_attendance_records_user_work_date
     ON attendance_records (user_id, work_date);
+
+-- 有給休暇・欠勤時は在宅区分を不要（NULL）とするためのマイグレーション
+ALTER TABLE attendance_records
+    ALTER COLUMN work_location_type DROP NOT NULL;
+
+UPDATE attendance_records
+SET work_location_type = NULL
+WHERE attendance_type IN ('有給休暇', '欠勤')
+  AND work_location_type IS NOT NULL;
 
 COMMENT ON TABLE role_groups IS '権限グループマスター';
 COMMENT ON COLUMN role_groups.id IS '権限グループID';
