@@ -29,6 +29,7 @@ import {
   calcWorkingMinutes,
   formatMinutesAsHours,
   normalizeTime,
+  type AttendanceFormState,
   type AttendanceRecord,
   type AttendanceType,
   type WorkLocationType,
@@ -66,7 +67,7 @@ async function handleExportExcel() {
   })
 }
 
-const form = reactive<AttendanceRecord>({
+const form = reactive<AttendanceFormState>({
   id: undefined,
   userId: 0,
   workDate: todayStr,

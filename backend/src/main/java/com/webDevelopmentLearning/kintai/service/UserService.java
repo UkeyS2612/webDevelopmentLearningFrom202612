@@ -3,8 +3,9 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.generated.model.UserCreateRequest;
 import com.webDevelopmentLearning.kintai.generated.model.UserPageResponse;
-import com.webDevelopmentLearning.kintai.generated.model.UserSaveRequest;
+import com.webDevelopmentLearning.kintai.generated.model.UserUpdateRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import com.webDevelopmentLearning.kintai.util.CryptoHelper;
@@ -82,13 +83,13 @@ public class UserService {
                 ? List.of()
                 : userMapper.findPage(prefixHmac, safeSize, offset, cryptoHelper.getCryptoKey());
 
-        return new UserPageResponse(DtoMapper.toUserDtoList(items), total, safePage, safeSize, totalPages);
+        return new UserPageResponse(DtoMapper.toUserResponseList(items), total, safePage, safeSize, totalPages);
     }
 
     /**
      * 社員を新規登録する。パスワードは BCrypt でハッシュ化し、氏名・ふりがなは暗号化して保存する。
      */
-    public User create(UserSaveRequest req) {
+    public User create(UserCreateRequest req) {
         String name = trimOrNull(req.getName());
         String nameKana = normalizeHiraganaRequired(req.getNameKana());
         String loginId = trimOrNull(req.getLoginId());
@@ -115,7 +116,7 @@ public class UserService {
     /**
      * 社員情報を部分更新する。未入力（null/空文字）の項目は既存の値を維持する。
      */
-    public User update(Long id, UserSaveRequest req) {
+    public User update(Long id, UserUpdateRequest req) {
         String key = cryptoHelper.getCryptoKey();
         User existing = userMapper.findById(id, key);
         if (existing == null) {

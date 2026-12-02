@@ -3,7 +3,8 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
-import com.webDevelopmentLearning.kintai.generated.model.UserSaveRequest;
+import com.webDevelopmentLearning.kintai.generated.model.UserCreateRequest;
+import com.webDevelopmentLearning.kintai.generated.model.UserUpdateRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import com.webDevelopmentLearning.kintai.util.CryptoHelper;
@@ -41,7 +42,7 @@ class UserServiceTest {
 
     @Test
     void create_encodesPasswordAndComputesHiraganaPrefixHmac() {
-        UserSaveRequest req = new UserSaveRequest();
+        UserCreateRequest req = new UserCreateRequest();
         req.setName("テスト太郎");
         req.setNameKana("てすとたろう");
         req.setLoginId("taro");
@@ -81,7 +82,7 @@ class UserServiceTest {
 
     @Test
     void create_throwsWhenNameKanaIsNotHiragana() {
-        UserSaveRequest req = new UserSaveRequest();
+        UserCreateRequest req = new UserCreateRequest();
         req.setName("テスト太郎");
         req.setNameKana("テストタロウ");
         req.setLoginId("taro");
@@ -94,7 +95,7 @@ class UserServiceTest {
 
     @Test
     void create_throwsConflictOnDuplicateLoginId() {
-        UserSaveRequest req = new UserSaveRequest();
+        UserCreateRequest req = new UserCreateRequest();
         req.setName("新規ユーザー");
         req.setNameKana("しんきゆーざー");
         req.setLoginId("admin");
@@ -150,7 +151,7 @@ class UserServiceTest {
         when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(existing);
         when(userMapper.findByLoginId("user", "kintai-dev-secret-key")).thenReturn(existing);
 
-        UserSaveRequest req = new UserSaveRequest();
+        UserUpdateRequest req = new UserUpdateRequest();
         req.setName("一般 花子（新）");
 
         userService.update(2L, req);
@@ -168,7 +169,7 @@ class UserServiceTest {
     void update_throwsWhenNoFieldsProvided() {
         when(userMapper.findById(2L, "kintai-dev-secret-key")).thenReturn(new User());
 
-        assertThrows(IllegalArgumentException.class, () -> userService.update(2L, new UserSaveRequest()));
+        assertThrows(IllegalArgumentException.class, () -> userService.update(2L, new UserUpdateRequest()));
         verify(userMapper, never()).update(any(), anyString());
     }
 

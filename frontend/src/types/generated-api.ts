@@ -222,7 +222,12 @@ export interface components {
             loginId: string;
             password: string;
         };
-        RoleGroupDto: {
+        RoleGroupSaveRequest: {
+            code: string;
+            name: string;
+            canViewAll: boolean;
+        };
+        RoleGroupResponse: {
             /** Format: int64 */
             id: number;
             code: string;
@@ -231,12 +236,23 @@ export interface components {
             /** Format: date-time */
             createdAt?: string;
         };
-        RoleGroupSaveRequest: {
-            code: string;
+        UserCreateRequest: {
             name: string;
-            canViewAll: boolean;
+            nameKana: string;
+            loginId: string;
+            password: string;
+            /** Format: int64 */
+            roleGroupId: number;
         };
-        UserDto: {
+        UserUpdateRequest: {
+            name?: string;
+            nameKana?: string;
+            loginId?: string;
+            password?: string;
+            /** Format: int64 */
+            roleGroupId?: number;
+        };
+        UserResponse: {
             /** Format: int64 */
             id: number;
             name: string;
@@ -251,7 +267,7 @@ export interface components {
             createdAt?: string;
         };
         UserPageResponse: {
-            items: components["schemas"]["UserDto"][];
+            items: components["schemas"]["UserResponse"][];
             /** Format: int64 */
             total: number;
             /** Format: int32 */
@@ -261,17 +277,56 @@ export interface components {
             /** Format: int32 */
             totalPages: number;
         };
-        UserSaveRequest: {
-            name?: string;
-            nameKana?: string;
-            loginId?: string;
-            password?: string;
+        AttendanceCreateRequest: {
             /** Format: int64 */
-            roleGroupId?: number;
+            userId: number;
+            /** Format: date */
+            workDate: string;
+            /** @description 開始時刻（HH:mm または HH:mm:ss） */
+            startTime: string | null;
+            /** @description 終了時刻（HH:mm または HH:mm:ss） */
+            endTime: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: int32 */
+            breakMinutes: number;
+            /** Format: int32 */
+            lateNightBreakMinutes: number;
+            /** @description 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤 */
+            attendanceType: string;
+            /** @description 出社 / 在宅 / 外出 */
+            workLocationType: string;
+            remarks: string;
         };
-        AttendanceRecordDto: {
+        AttendanceUpdateRequest: {
             /** Format: int64 */
-            id?: number;
+            userId: number;
+            /** Format: date */
+            workDate: string;
+            /** @description 開始時刻（HH:mm または HH:mm:ss） */
+            startTime: string | null;
+            /** @description 終了時刻（HH:mm または HH:mm:ss） */
+            endTime: string | null;
+            /** Format: date */
+            endDate: string | null;
+            /** Format: int32 */
+            breakMinutes: number;
+            /** Format: int32 */
+            lateNightBreakMinutes: number;
+            /** @description 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤 */
+            attendanceType: string;
+            /** @description 出社 / 在宅 / 外出 */
+            workLocationType: string;
+            remarks: string;
+            /**
+             * Format: date-time
+             * @description 楽観的ロック用の更新日時
+             */
+            updatedAt: string;
+        };
+        AttendanceResponse: {
+            /** Format: int64 */
+            id: number;
             /** Format: int64 */
             userId: number;
             /** Format: date */
@@ -324,7 +379,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
             /** @description 認証失敗 */
@@ -353,7 +408,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
             /** @description 未ログインまたはセッション切れ */
@@ -403,7 +458,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"][];
+                    "application/json": components["schemas"]["UserResponse"][];
                 };
             };
             /** @description 未ログイン */
@@ -426,7 +481,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserSaveRequest"];
+                "application/json": components["schemas"]["UserCreateRequest"];
             };
         };
         responses: {
@@ -436,7 +491,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
             /** @description バリデーションエラー */
@@ -503,7 +558,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserSaveRequest"];
+                "application/json": components["schemas"]["UserUpdateRequest"];
             };
         };
         responses: {
@@ -513,7 +568,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
         };
@@ -549,7 +604,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UserSaveRequest"];
+                "application/json": components["schemas"]["UserUpdateRequest"];
             };
         };
         responses: {
@@ -559,7 +614,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserDto"];
+                    "application/json": components["schemas"]["UserResponse"];
                 };
             };
         };
@@ -579,7 +634,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleGroupDto"][];
+                    "application/json": components["schemas"]["RoleGroupResponse"][];
                 };
             };
         };
@@ -603,7 +658,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleGroupDto"];
+                    "application/json": components["schemas"]["RoleGroupResponse"];
                 };
             };
         };
@@ -629,7 +684,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RoleGroupDto"];
+                    "application/json": components["schemas"]["RoleGroupResponse"];
                 };
             };
         };
@@ -673,7 +728,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceRecordDto"][];
+                    "application/json": components["schemas"]["AttendanceResponse"][];
                 };
             };
         };
@@ -687,7 +742,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AttendanceRecordDto"];
+                "application/json": components["schemas"]["AttendanceCreateRequest"];
             };
         };
         responses: {
@@ -697,7 +752,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceRecordDto"][];
+                    "application/json": components["schemas"]["AttendanceResponse"][];
                 };
             };
             /** @description 楽観的ロック競合・重複登録 */
@@ -746,7 +801,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AttendanceRecordDto"];
+                "application/json": components["schemas"]["AttendanceUpdateRequest"];
             };
         };
         responses: {
@@ -756,7 +811,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceRecordDto"][];
+                    "application/json": components["schemas"]["AttendanceResponse"][];
                 };
             };
             /** @description 楽観的ロック競合 */
@@ -787,7 +842,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AttendanceRecordDto"][];
+                    "application/json": components["schemas"]["AttendanceResponse"][];
                 };
             };
             /** @description 既に削除済み等の競合 */

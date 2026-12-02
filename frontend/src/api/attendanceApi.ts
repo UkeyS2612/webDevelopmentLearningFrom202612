@@ -1,12 +1,16 @@
 import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type {
+  AttendanceCreatePayload,
+  AttendanceFormState,
   AttendanceRecord,
+  AttendanceUpdatePayload,
   LoginPayload,
   RoleGroup,
   RoleGroupSavePayload,
   User,
+  UserCreatePayload,
   UserPageResponse,
-  UserSavePayload,
+  UserUpdatePayload,
 } from '../types/attendance'
 
 /**
@@ -132,7 +136,7 @@ export async function fetchUsersPage(
   return (await res.json()) as UserPageResponse
 }
 
-export async function createUser(payload: UserSavePayload): Promise<User> {
+export async function createUser(payload: UserCreatePayload): Promise<User> {
   const res = await requestApi('/api/users', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -144,7 +148,7 @@ export async function createUser(payload: UserSavePayload): Promise<User> {
   return (await res.json()) as User
 }
 
-export async function updateUser(id: number, payload: UserSavePayload): Promise<User> {
+export async function updateUser(id: number, payload: UserUpdatePayload): Promise<User> {
   const res = await requestApi(`/api/users/${id}`, {
     method: 'PATCH',
     headers: { 'Content-Type': 'application/json' },
@@ -218,28 +222,34 @@ export async function fetchMonthlyAttendances(
 }
 
 /**
- * データが既に存在すれば更新 (PUT)、なければ登録 (POST) を行い、
- * 処理後の対象月の勤怠一覧を返す。
+ * データが既に存在すれば更新 (PUT: AttendanceUpdatePayload)、
+ * なければ登録 (POST: AttendanceCreatePayload) を行い、処理後の対象月の勤怠一覧を返す。
  */
-export async function saveAttendance(record: AttendanceRecord): Promise<AttendanceRecord[]> {
-  const payload: AttendanceRecord = {
-    ...record,
+export async function saveAttendance(record: AttendanceFormState): Promise<AttendanceRecord[]> {
+  const basePayload: AttendanceCreatePayload = {
+    userId: record.userId,
+    workDate: record.workDate,
     startTime: record.startTime || null,
     endTime: record.endTime || null,
     endDate: record.endDate || record.workDate,
     breakMinutes: Number(record.breakMinutes) || 0,
     lateNightBreakMinutes: Number(record.lateNightBreakMinutes) || 0,
+    attendanceType: record.attendanceType,
+    workLocationType: record.workLocationType,
     remarks: record.remarks || '',
   }
 
-  const isUpdate = Boolean(payload.id)
-  const url = isUpdate ? `/api/attendances/${payload.id}` : '/api/attendances'
+  const isUpdate = Boolean(record.id)
+  const url = isUpdate ? `/api/attendances/${record.id}` : '/api/attendances'
   const method = isUpdate ? 'PUT' : 'POST'
+  const body: AttendanceCreatePayload | AttendanceUpdatePayload = isUpdate
+    ? { ...basePayload, updatedAt: record.updatedAt ?? '' }
+    : basePayload
 
   const res = await requestApi(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
+    body: JSON.stringify(body),
   })
 
   if (res.status === 409) {

@@ -2,7 +2,9 @@ package com.webDevelopmentLearning.kintai.controller;
 
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.generated.api.AttendanceApi;
-import com.webDevelopmentLearning.kintai.generated.model.AttendanceRecordDto;
+import com.webDevelopmentLearning.kintai.generated.model.AttendanceCreateRequest;
+import com.webDevelopmentLearning.kintai.generated.model.AttendanceResponse;
+import com.webDevelopmentLearning.kintai.generated.model.AttendanceUpdateRequest;
 import com.webDevelopmentLearning.kintai.service.AttendanceExportService;
 import com.webDevelopmentLearning.kintai.service.AttendanceFetchService;
 import com.webDevelopmentLearning.kintai.service.AttendanceSaveService;
@@ -45,10 +47,10 @@ public class AttendanceController implements AttendanceApi {
     private final AuthService authService;
 
     @Override
-    public ResponseEntity<List<AttendanceRecordDto>> getMonthlyAttendances(Long userId, Integer year, Integer month) {
+    public ResponseEntity<List<AttendanceResponse>> getMonthlyAttendances(Long userId, Integer year, Integer month) {
         authService.assertCanAccessUser(userId);
         return ResponseEntity.ok(
-                DtoMapper.toAttendanceDtoList(fetchService.getMonthlyRecords(userId, year, month))
+                DtoMapper.toAttendanceResponseList(fetchService.getMonthlyRecords(userId, year, month))
         );
     }
 
@@ -76,29 +78,29 @@ public class AttendanceController implements AttendanceApi {
     }
 
     @Override
-    public ResponseEntity<List<AttendanceRecordDto>> createAttendance(AttendanceRecordDto dto) {
-        if (dto.getUserId() == null || dto.getWorkDate() == null || dto.getAttendanceType() == null || dto.getWorkLocationType() == null) {
+    public ResponseEntity<List<AttendanceResponse>> createAttendance(AttendanceCreateRequest req) {
+        if (req.getUserId() == null || req.getWorkDate() == null || req.getAttendanceType() == null || req.getWorkLocationType() == null) {
             return ResponseEntity.badRequest().build();
         }
-        authService.assertCanAccessUser(dto.getUserId());
+        authService.assertCanAccessUser(req.getUserId());
         return ResponseEntity.ok(
-                DtoMapper.toAttendanceDtoList(saveService.create(DtoMapper.toAttendanceEntity(dto)))
+                DtoMapper.toAttendanceResponseList(saveService.create(DtoMapper.toAttendanceEntity(req)))
         );
     }
 
     @Override
-    public ResponseEntity<List<AttendanceRecordDto>> updateAttendance(Long id, AttendanceRecordDto dto) {
-        if (dto.getUserId() == null || dto.getWorkDate() == null || dto.getAttendanceType() == null || dto.getWorkLocationType() == null) {
+    public ResponseEntity<List<AttendanceResponse>> updateAttendance(Long id, AttendanceUpdateRequest req) {
+        if (req.getUserId() == null || req.getWorkDate() == null || req.getAttendanceType() == null || req.getWorkLocationType() == null) {
             return ResponseEntity.badRequest().build();
         }
-        authService.assertCanAccessUser(dto.getUserId());
+        authService.assertCanAccessUser(req.getUserId());
         return ResponseEntity.ok(
-                DtoMapper.toAttendanceDtoList(saveService.update(id, DtoMapper.toAttendanceEntity(dto)))
+                DtoMapper.toAttendanceResponseList(saveService.update(id, DtoMapper.toAttendanceEntity(req)))
         );
     }
 
     @Override
-    public ResponseEntity<List<AttendanceRecordDto>> deleteAttendance(Long id) {
+    public ResponseEntity<List<AttendanceResponse>> deleteAttendance(Long id) {
         // 削除対象が存在する場合は、そのデータの所有者へのアクセス権を検証する
         AttendanceRecord existing = fetchService.getById(id);
         if (existing != null) {
@@ -106,6 +108,6 @@ public class AttendanceController implements AttendanceApi {
         } else {
             authService.requireSessionUser();
         }
-        return ResponseEntity.ok(DtoMapper.toAttendanceDtoList(saveService.delete(id)));
+        return ResponseEntity.ok(DtoMapper.toAttendanceResponseList(saveService.delete(id)));
     }
 }

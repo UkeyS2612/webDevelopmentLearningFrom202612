@@ -2,11 +2,12 @@ package com.webDevelopmentLearning.kintai.controller;
 
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.generated.api.MasterApi;
-import com.webDevelopmentLearning.kintai.generated.model.RoleGroupDto;
+import com.webDevelopmentLearning.kintai.generated.model.RoleGroupResponse;
 import com.webDevelopmentLearning.kintai.generated.model.RoleGroupSaveRequest;
-import com.webDevelopmentLearning.kintai.generated.model.UserDto;
+import com.webDevelopmentLearning.kintai.generated.model.UserCreateRequest;
 import com.webDevelopmentLearning.kintai.generated.model.UserPageResponse;
-import com.webDevelopmentLearning.kintai.generated.model.UserSaveRequest;
+import com.webDevelopmentLearning.kintai.generated.model.UserResponse;
+import com.webDevelopmentLearning.kintai.generated.model.UserUpdateRequest;
 import com.webDevelopmentLearning.kintai.service.AuthService;
 import com.webDevelopmentLearning.kintai.service.RoleGroupService;
 import com.webDevelopmentLearning.kintai.service.UserService;
@@ -34,12 +35,12 @@ public class MasterController implements MasterApi {
     // =========================================================================
 
     @Override
-    public ResponseEntity<List<UserDto>> getUsers(String prefix) {
+    public ResponseEntity<List<UserResponse>> getUsers(String prefix) {
         User loginUser = authService.requireSessionUser();
         if (!Boolean.TRUE.equals(loginUser.getCanViewAll())) {
-            return ResponseEntity.ok(List.of(DtoMapper.toUserDto(loginUser)));
+            return ResponseEntity.ok(List.of(DtoMapper.toUserResponse(loginUser)));
         }
-        return ResponseEntity.ok(DtoMapper.toUserDtoList(userService.findAll(prefix)));
+        return ResponseEntity.ok(DtoMapper.toUserResponseList(userService.findAll(prefix)));
     }
 
     @Override
@@ -49,21 +50,21 @@ public class MasterController implements MasterApi {
     }
 
     @Override
-    public ResponseEntity<UserDto> createUser(UserSaveRequest userSaveRequest) {
+    public ResponseEntity<UserResponse> createUser(UserCreateRequest userCreateRequest) {
         authService.requireAdmin();
-        return ResponseEntity.ok(DtoMapper.toUserDto(userService.create(userSaveRequest)));
+        return ResponseEntity.ok(DtoMapper.toUserResponse(userService.create(userCreateRequest)));
     }
 
     @Override
-    public ResponseEntity<UserDto> updateUser(Long id, UserSaveRequest userSaveRequest) {
+    public ResponseEntity<UserResponse> updateUser(Long id, UserUpdateRequest userUpdateRequest) {
         authService.requireAdmin();
-        return ResponseEntity.ok(DtoMapper.toUserDto(userService.update(id, userSaveRequest)));
+        return ResponseEntity.ok(DtoMapper.toUserResponse(userService.update(id, userUpdateRequest)));
     }
 
     @Override
-    public ResponseEntity<UserDto> patchUser(Long id, UserSaveRequest userSaveRequest) {
+    public ResponseEntity<UserResponse> patchUser(Long id, UserUpdateRequest userUpdateRequest) {
         authService.requireAdmin();
-        return ResponseEntity.ok(DtoMapper.toUserDto(userService.update(id, userSaveRequest)));
+        return ResponseEntity.ok(DtoMapper.toUserResponse(userService.update(id, userUpdateRequest)));
     }
 
     @Override
@@ -78,21 +79,21 @@ public class MasterController implements MasterApi {
     // =========================================================================
 
     @Override
-    public ResponseEntity<List<RoleGroupDto>> getRoleGroups() {
+    public ResponseEntity<List<RoleGroupResponse>> getRoleGroups() {
         authService.requireSessionUser();
-        return ResponseEntity.ok(DtoMapper.toRoleGroupDtoList(roleGroupService.findAll()));
+        return ResponseEntity.ok(DtoMapper.toRoleGroupResponseList(roleGroupService.findAll()));
     }
 
     @Override
-    public ResponseEntity<RoleGroupDto> createRoleGroup(RoleGroupSaveRequest roleGroupSaveRequest) {
+    public ResponseEntity<RoleGroupResponse> createRoleGroup(RoleGroupSaveRequest roleGroupSaveRequest) {
         authService.requireAdmin();
-        return ResponseEntity.ok(DtoMapper.toRoleGroupDto(roleGroupService.create(roleGroupSaveRequest)));
+        return ResponseEntity.ok(DtoMapper.toRoleGroupResponse(roleGroupService.create(roleGroupSaveRequest)));
     }
 
     @Override
-    public ResponseEntity<RoleGroupDto> updateRoleGroup(Long id, RoleGroupSaveRequest roleGroupSaveRequest) {
+    public ResponseEntity<RoleGroupResponse> updateRoleGroup(Long id, RoleGroupSaveRequest roleGroupSaveRequest) {
         authService.requireAdmin();
-        return ResponseEntity.ok(DtoMapper.toRoleGroupDto(roleGroupService.update(id, roleGroupSaveRequest)));
+        return ResponseEntity.ok(DtoMapper.toRoleGroupResponse(roleGroupService.update(id, roleGroupSaveRequest)));
     }
 
     @Override

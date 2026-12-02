@@ -3,7 +3,7 @@ package com.webDevelopmentLearning.kintai.controller;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.generated.api.AuthApi;
 import com.webDevelopmentLearning.kintai.generated.model.LoginRequest;
-import com.webDevelopmentLearning.kintai.generated.model.UserDto;
+import com.webDevelopmentLearning.kintai.generated.model.UserResponse;
 import com.webDevelopmentLearning.kintai.service.AuthService;
 import com.webDevelopmentLearning.kintai.util.DtoMapper;
 import lombok.RequiredArgsConstructor;
@@ -24,18 +24,18 @@ public class AuthController implements AuthApi {
      * ログインID・パスワードを検証し、HTTP セッションにユーザーIDを保存する。
      */
     @Override
-    public ResponseEntity<UserDto> login(LoginRequest loginRequest) {
+    public ResponseEntity<UserResponse> login(LoginRequest loginRequest) {
         User user = authService.authenticate(loginRequest.getLoginId(), loginRequest.getPassword());
         authService.currentSession().setAttribute(AuthService.SESSION_USER_ID, user.getId());
-        return ResponseEntity.ok(DtoMapper.toUserDto(user));
+        return ResponseEntity.ok(DtoMapper.toUserResponse(user));
     }
 
     /**
      * セッションから現在ログイン中のユーザー情報を返す（未ログイン時は 401）。
      */
     @Override
-    public ResponseEntity<UserDto> me() {
-        return ResponseEntity.ok(DtoMapper.toUserDto(authService.requireSessionUser()));
+    public ResponseEntity<UserResponse> me() {
+        return ResponseEntity.ok(DtoMapper.toUserResponse(authService.requireSessionUser()));
     }
 
     /**

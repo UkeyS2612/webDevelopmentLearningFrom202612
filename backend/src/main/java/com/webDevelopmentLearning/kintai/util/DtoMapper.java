@@ -3,26 +3,32 @@ package com.webDevelopmentLearning.kintai.util;
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.entity.User;
-import com.webDevelopmentLearning.kintai.generated.model.AttendanceRecordDto;
-import com.webDevelopmentLearning.kintai.generated.model.RoleGroupDto;
-import com.webDevelopmentLearning.kintai.generated.model.UserDto;
+import com.webDevelopmentLearning.kintai.generated.model.AttendanceCreateRequest;
+import com.webDevelopmentLearning.kintai.generated.model.AttendanceResponse;
+import com.webDevelopmentLearning.kintai.generated.model.AttendanceUpdateRequest;
+import com.webDevelopmentLearning.kintai.generated.model.RoleGroupResponse;
+import com.webDevelopmentLearning.kintai.generated.model.UserResponse;
 
 import java.time.LocalTime;
 import java.util.List;
 
 /**
- * DB エンティティ（MyBatis 用）と OpenAPI 自動生成 DTO を相互変換するユーティリティ。
- * DB 側の暗号化カラムや機密フィールドを分離しつつ、API 仕様との型一致を保つために使用する。
+ * DB エンティティ（MyBatis 用）と OpenAPI 自動生成のリクエスト／レスポンス DTO を相互変換するユーティリティ。
+ * DB のテーブル構造や機密フィールドを隠蔽し、API の入出力仕様との分離を保つために使用する。
  */
 public final class DtoMapper {
 
     private DtoMapper() {
     }
 
-    /** 社員エンティティを OpenAPI 生成の {@link UserDto} へ変換する */
-    public static UserDto toUserDto(User user) {
+    // =========================================================================
+    // 社員（Entity -> Response）
+    // =========================================================================
+
+    /** 社員エンティティを API レスポンス用の {@link UserResponse} へ整形する */
+    public static UserResponse toUserResponse(User user) {
         if (user == null) return null;
-        return new UserDto()
+        return new UserResponse()
                 .id(user.getId())
                 .name(user.getName())
                 .nameKana(user.getNameKana())
@@ -34,15 +40,19 @@ public final class DtoMapper {
                 .createdAt(user.getCreatedAt());
     }
 
-    /** 社員エンティティのリストを {@link UserDto} リストへ変換する */
-    public static List<UserDto> toUserDtoList(List<User> users) {
-        return users.stream().map(DtoMapper::toUserDto).toList();
+    /** 社員エンティティのリストを {@link UserResponse} リストへ整形する */
+    public static List<UserResponse> toUserResponseList(List<User> users) {
+        return users.stream().map(DtoMapper::toUserResponse).toList();
     }
 
-    /** 権限グループエンティティを OpenAPI 生成の {@link RoleGroupDto} へ変換する */
-    public static RoleGroupDto toRoleGroupDto(RoleGroup rg) {
+    // =========================================================================
+    // 権限グループ（Entity -> Response）
+    // =========================================================================
+
+    /** 権限グループエンティティを API レスポンス用の {@link RoleGroupResponse} へ整形する */
+    public static RoleGroupResponse toRoleGroupResponse(RoleGroup rg) {
         if (rg == null) return null;
-        return new RoleGroupDto()
+        return new RoleGroupResponse()
                 .id(rg.getId())
                 .code(rg.getCode())
                 .name(rg.getName())
@@ -50,15 +60,19 @@ public final class DtoMapper {
                 .createdAt(rg.getCreatedAt());
     }
 
-    /** 権限グループエンティティのリストを {@link RoleGroupDto} リストへ変換する */
-    public static List<RoleGroupDto> toRoleGroupDtoList(List<RoleGroup> list) {
-        return list.stream().map(DtoMapper::toRoleGroupDto).toList();
+    /** 権限グループエンティティのリストを {@link RoleGroupResponse} リストへ整形する */
+    public static List<RoleGroupResponse> toRoleGroupResponseList(List<RoleGroup> list) {
+        return list.stream().map(DtoMapper::toRoleGroupResponse).toList();
     }
 
-    /** 勤怠エンティティを OpenAPI 生成の {@link AttendanceRecordDto} へ変換する */
-    public static AttendanceRecordDto toAttendanceDto(AttendanceRecord rec) {
+    // =========================================================================
+    // 勤怠（Request -> Entity / Entity -> Response）
+    // =========================================================================
+
+    /** 勤怠エンティティを API レスポンス用の {@link AttendanceResponse} へ整形する */
+    public static AttendanceResponse toAttendanceResponse(AttendanceRecord rec) {
         if (rec == null) return null;
-        return new AttendanceRecordDto()
+        return new AttendanceResponse()
                 .id(rec.getId())
                 .userId(rec.getUserId())
                 .workDate(rec.getWorkDate())
@@ -74,28 +88,43 @@ public final class DtoMapper {
                 .updatedAt(rec.getUpdatedAt());
     }
 
-    /** 勤怠エンティティのリストを {@link AttendanceRecordDto} リストへ変換する */
-    public static List<AttendanceRecordDto> toAttendanceDtoList(List<AttendanceRecord> list) {
-        return list.stream().map(DtoMapper::toAttendanceDto).toList();
+    /** 勤怠エンティティのリストを {@link AttendanceResponse} リストへ整形する */
+    public static List<AttendanceResponse> toAttendanceResponseList(List<AttendanceRecord> list) {
+        return list.stream().map(DtoMapper::toAttendanceResponse).toList();
     }
 
-    /** OpenAPI 生成の {@link AttendanceRecordDto} を DB 保存用の {@link AttendanceRecord} エンティティへ変換する */
-    public static AttendanceRecord toAttendanceEntity(AttendanceRecordDto dto) {
-        if (dto == null) return null;
+    /** 勤怠登録リクエスト（{@link AttendanceCreateRequest}）を DB 保存用エンティティへ変換する */
+    public static AttendanceRecord toAttendanceEntity(AttendanceCreateRequest req) {
+        if (req == null) return null;
         AttendanceRecord rec = new AttendanceRecord();
-        rec.setId(dto.getId());
-        rec.setUserId(dto.getUserId());
-        rec.setWorkDate(dto.getWorkDate());
-        rec.setStartTime(parseLocalTime(dto.getStartTime()));
-        rec.setEndTime(parseLocalTime(dto.getEndTime()));
-        rec.setEndDate(dto.getEndDate());
-        rec.setBreakMinutes(dto.getBreakMinutes());
-        rec.setLateNightBreakMinutes(dto.getLateNightBreakMinutes());
-        rec.setAttendanceType(dto.getAttendanceType());
-        rec.setWorkLocationType(dto.getWorkLocationType());
-        rec.setRemarks(dto.getRemarks());
-        rec.setCreatedAt(dto.getCreatedAt());
-        rec.setUpdatedAt(dto.getUpdatedAt());
+        rec.setUserId(req.getUserId());
+        rec.setWorkDate(req.getWorkDate());
+        rec.setStartTime(parseLocalTime(req.getStartTime()));
+        rec.setEndTime(parseLocalTime(req.getEndTime()));
+        rec.setEndDate(req.getEndDate());
+        rec.setBreakMinutes(req.getBreakMinutes());
+        rec.setLateNightBreakMinutes(req.getLateNightBreakMinutes());
+        rec.setAttendanceType(req.getAttendanceType());
+        rec.setWorkLocationType(req.getWorkLocationType());
+        rec.setRemarks(req.getRemarks());
+        return rec;
+    }
+
+    /** 勤怠更新リクエスト（{@link AttendanceUpdateRequest}）を DB 保存用エンティティへ変換する */
+    public static AttendanceRecord toAttendanceEntity(AttendanceUpdateRequest req) {
+        if (req == null) return null;
+        AttendanceRecord rec = new AttendanceRecord();
+        rec.setUserId(req.getUserId());
+        rec.setWorkDate(req.getWorkDate());
+        rec.setStartTime(parseLocalTime(req.getStartTime()));
+        rec.setEndTime(parseLocalTime(req.getEndTime()));
+        rec.setEndDate(req.getEndDate());
+        rec.setBreakMinutes(req.getBreakMinutes());
+        rec.setLateNightBreakMinutes(req.getLateNightBreakMinutes());
+        rec.setAttendanceType(req.getAttendanceType());
+        rec.setWorkLocationType(req.getWorkLocationType());
+        rec.setRemarks(req.getRemarks());
+        rec.setUpdatedAt(req.getUpdatedAt());
         return rec;
     }
 

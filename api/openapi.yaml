@@ -4,8 +4,7 @@ info:
   version: 1.0.0
   description: |
     月次勤務表・社員マスタ・権限グループマスタ・セッション認証を提供する REST API 仕様書。
-    このファイルを唯一の正（Single Source of Truth）として、バックエンド（Spring Boot Interface / DTO）
-    およびフロントエンド（TypeScript 型定義）を自動生成する。
+    DB エンティティとは独立して、API ごとにリクエスト型（*Request）とレスポンス型（*Response）を分離して定義する。
 
 servers:
   - url: /
@@ -42,7 +41,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDto'
+                $ref: '#/components/schemas/UserResponse'
         '401':
           description: 認証失敗
           content:
@@ -63,7 +62,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDto'
+                $ref: '#/components/schemas/UserResponse'
         '401':
           description: 未ログインまたはセッション切れ
           content:
@@ -107,7 +106,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/UserDto'
+                  $ref: '#/components/schemas/UserResponse'
         '401':
           description: 未ログイン
           content:
@@ -124,14 +123,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserSaveRequest'
+              $ref: '#/components/schemas/UserCreateRequest'
       responses:
         '200':
           description: 登録成功
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDto'
+                $ref: '#/components/schemas/UserResponse'
         '400':
           description: バリデーションエラー
           content:
@@ -203,14 +202,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserSaveRequest'
+              $ref: '#/components/schemas/UserUpdateRequest'
       responses:
         '200':
           description: 更新成功
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDto'
+                $ref: '#/components/schemas/UserResponse'
     patch:
       tags:
         - Master
@@ -228,14 +227,14 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserSaveRequest'
+              $ref: '#/components/schemas/UserUpdateRequest'
       responses:
         '200':
           description: 更新成功
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/UserDto'
+                $ref: '#/components/schemas/UserResponse'
     delete:
       tags:
         - Master
@@ -266,7 +265,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/RoleGroupDto'
+                  $ref: '#/components/schemas/RoleGroupResponse'
     post:
       tags:
         - Master
@@ -284,7 +283,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RoleGroupDto'
+                $ref: '#/components/schemas/RoleGroupResponse'
 
   /api/role-groups/{id}:
     put:
@@ -311,7 +310,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RoleGroupDto'
+                $ref: '#/components/schemas/RoleGroupResponse'
     delete:
       tags:
         - Master
@@ -364,7 +363,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/AttendanceRecordDto'
+                  $ref: '#/components/schemas/AttendanceResponse'
     post:
       tags:
         - Attendance
@@ -375,7 +374,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AttendanceRecordDto'
+              $ref: '#/components/schemas/AttendanceCreateRequest'
       responses:
         '200':
           description: 登録成功（対象月の最新一覧）
@@ -384,7 +383,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/AttendanceRecordDto'
+                  $ref: '#/components/schemas/AttendanceResponse'
         '409':
           description: 楽観的ロック競合・重複登録
           content:
@@ -444,7 +443,7 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/AttendanceRecordDto'
+              $ref: '#/components/schemas/AttendanceUpdateRequest'
       responses:
         '200':
           description: 更新成功（対象月の最新一覧）
@@ -453,7 +452,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/AttendanceRecordDto'
+                  $ref: '#/components/schemas/AttendanceResponse'
         '409':
           description: 楽観的ロック競合
           content:
@@ -480,7 +479,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: '#/components/schemas/AttendanceRecordDto'
+                  $ref: '#/components/schemas/AttendanceResponse'
         '409':
           description: 既に削除済み等の競合
           content:
@@ -490,6 +489,9 @@ paths:
 
 components:
   schemas:
+    # =========================================================================
+    # 共通
+    # =========================================================================
     ErrorResponse:
       type: object
       required:
@@ -499,6 +501,9 @@ components:
           type: string
           description: ユーザー向けエラーメッセージ
 
+    # =========================================================================
+    # 認証
+    # =========================================================================
     LoginRequest:
       type: object
       required:
@@ -510,7 +515,24 @@ components:
         password:
           type: string
 
-    RoleGroupDto:
+    # =========================================================================
+    # 権限グループ（リクエスト / レスポンス分離）
+    # =========================================================================
+    RoleGroupSaveRequest:
+      type: object
+      required:
+        - code
+        - name
+        - canViewAll
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        canViewAll:
+          type: boolean
+
+    RoleGroupResponse:
       type: object
       required:
         - id
@@ -531,21 +553,46 @@ components:
           type: string
           format: date-time
 
-    RoleGroupSaveRequest:
+    # =========================================================================
+    # 社員（新規登録リクエスト / 更新リクエスト / レスポンス分離）
+    # =========================================================================
+    UserCreateRequest:
       type: object
       required:
-        - code
         - name
-        - canViewAll
+        - nameKana
+        - loginId
+        - password
+        - roleGroupId
       properties:
-        code:
-          type: string
         name:
           type: string
-        canViewAll:
-          type: boolean
+        nameKana:
+          type: string
+        loginId:
+          type: string
+        password:
+          type: string
+        roleGroupId:
+          type: integer
+          format: int64
 
-    UserDto:
+    UserUpdateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        nameKana:
+          type: string
+        loginId:
+          type: string
+        password:
+          type: string
+        roleGroupId:
+          type: integer
+          format: int64
+
+    UserResponse:
       type: object
       required:
         - id
@@ -591,7 +638,7 @@ components:
         items:
           type: array
           items:
-            $ref: '#/components/schemas/UserDto'
+            $ref: '#/components/schemas/UserResponse'
         total:
           type: integer
           format: int64
@@ -605,24 +652,112 @@ components:
           type: integer
           format: int32
 
-    UserSaveRequest:
-      type: object
-      properties:
-        name:
-          type: string
-        nameKana:
-          type: string
-        loginId:
-          type: string
-        password:
-          type: string
-        roleGroupId:
-          type: integer
-          format: int64
-
-    AttendanceRecordDto:
+    # =========================================================================
+    # 勤怠（登録リクエスト / 更新リクエスト / レスポンス分離）
+    # =========================================================================
+    AttendanceCreateRequest:
       type: object
       required:
+        - userId
+        - workDate
+        - startTime
+        - endTime
+        - endDate
+        - breakMinutes
+        - lateNightBreakMinutes
+        - attendanceType
+        - workLocationType
+        - remarks
+      properties:
+        userId:
+          type: integer
+          format: int64
+        workDate:
+          type: string
+          format: date
+        startTime:
+          type: string
+          nullable: true
+          description: 開始時刻（HH:mm または HH:mm:ss）
+        endTime:
+          type: string
+          nullable: true
+          description: 終了時刻（HH:mm または HH:mm:ss）
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        breakMinutes:
+          type: integer
+          format: int32
+        lateNightBreakMinutes:
+          type: integer
+          format: int32
+        attendanceType:
+          type: string
+          description: 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤
+        workLocationType:
+          type: string
+          description: 出社 / 在宅 / 外出
+        remarks:
+          type: string
+
+    AttendanceUpdateRequest:
+      type: object
+      required:
+        - userId
+        - workDate
+        - startTime
+        - endTime
+        - endDate
+        - breakMinutes
+        - lateNightBreakMinutes
+        - attendanceType
+        - workLocationType
+        - remarks
+        - updatedAt
+      properties:
+        userId:
+          type: integer
+          format: int64
+        workDate:
+          type: string
+          format: date
+        startTime:
+          type: string
+          nullable: true
+          description: 開始時刻（HH:mm または HH:mm:ss）
+        endTime:
+          type: string
+          nullable: true
+          description: 終了時刻（HH:mm または HH:mm:ss）
+        endDate:
+          type: string
+          format: date
+          nullable: true
+        breakMinutes:
+          type: integer
+          format: int32
+        lateNightBreakMinutes:
+          type: integer
+          format: int32
+        attendanceType:
+          type: string
+          description: 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤
+        workLocationType:
+          type: string
+          description: 出社 / 在宅 / 外出
+        remarks:
+          type: string
+        updatedAt:
+          type: string
+          format: date-time
+          description: 楽観的ロック用の更新日時
+
+    AttendanceResponse:
+      type: object
+      required:
+        - id
         - userId
         - workDate
         - startTime

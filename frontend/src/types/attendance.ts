@@ -12,21 +12,44 @@ export type AttendanceType =
 
 export type WorkLocationType = '出社' | '在宅' | '外出'
 
-// OpenAPI (api/openapi.yaml) から自動生成された型を唯一の正として再エクスポートする
-export type RoleGroup = ApiSchemas['RoleGroupDto']
+// OpenAPI (api/openapi.yaml) から自動生成されたリクエスト／レスポンス型を再エクスポートする
+export type RoleGroup = ApiSchemas['RoleGroupResponse']
 export type RoleGroupSavePayload = ApiSchemas['RoleGroupSaveRequest']
-export type User = ApiSchemas['UserDto']
+export type User = ApiSchemas['UserResponse']
 export type UserPageResponse = ApiSchemas['UserPageResponse']
-export type UserSavePayload = ApiSchemas['UserSaveRequest']
+export type UserCreatePayload = ApiSchemas['UserCreateRequest']
+export type UserUpdatePayload = ApiSchemas['UserUpdateRequest']
 export type LoginPayload = ApiSchemas['LoginRequest']
 
 // attendanceType / workLocationType だけフロント側の厳密なユニオン型に絞り込む
 export type AttendanceRecord = Omit<
-  ApiSchemas['AttendanceRecordDto'],
+  ApiSchemas['AttendanceResponse'],
   'attendanceType' | 'workLocationType'
 > & {
   attendanceType: AttendanceType
   workLocationType: WorkLocationType
+}
+
+export type AttendanceCreatePayload = Omit<
+  ApiSchemas['AttendanceCreateRequest'],
+  'attendanceType' | 'workLocationType'
+> & {
+  attendanceType: AttendanceType
+  workLocationType: WorkLocationType
+}
+
+export type AttendanceUpdatePayload = Omit<
+  ApiSchemas['AttendanceUpdateRequest'],
+  'attendanceType' | 'workLocationType'
+> & {
+  attendanceType: AttendanceType
+  workLocationType: WorkLocationType
+}
+
+/** 勤怠入力フォーム用の状態型（新規登録時は id / updatedAt なし、更新時はあり） */
+export type AttendanceFormState = AttendanceCreatePayload & {
+  id?: number
+  updatedAt?: string
 }
 
 export const ATTENDANCE_TYPES: AttendanceType[] = [
