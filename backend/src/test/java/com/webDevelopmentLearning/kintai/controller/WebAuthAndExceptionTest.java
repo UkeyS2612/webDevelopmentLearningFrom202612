@@ -75,7 +75,7 @@ class WebAuthAndExceptionTest {
         user.setCanViewAll(true);
 
         when(authService.authenticate("admin", "pass1234")).thenReturn(user);
-        when(authService.currentSession()).thenReturn(new org.springframework.mock.web.MockHttpSession());
+        when(authService.rotateSession()).thenReturn(new org.springframework.mock.web.MockHttpSession());
 
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -181,5 +181,25 @@ class WebAuthAndExceptionTest {
                         .param("month", "12"))
                 .andExpect(status().isInternalServerError())
                 .andExpect(jsonPath("$.message").value("システムエラーが発生しました。"));
+    }
+
+    @Test
+    void missingUserIdOnCreate_returnsUnified400JsonInsteadOfEmptyBody() throws Exception {
+        when(authService.requireSessionUser()).thenReturn(new User());
+
+        mockMvc.perform(post("/api/attendances")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "workDate": "2026-12-01",
+                                  "breakMinutes": 0,
+                                  "lateNightBreakMinutes": 0,
+                                  "attendanceType": "通常勤務",
+                                  "workLocationType": "出社",
+                                  "remarks": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(ErrorMessages.USER_REQUIRED));
     }
 }

@@ -22,13 +22,13 @@ public class AuthController implements AuthApi {
     private final AuthService authService;
 
     /**
-     * ログインID・パスワードを検証し、HTTP セッションにユーザーIDを保存する。
+     * ログインID・パスワードを検証し、セッションIDを再生成したうえでユーザーIDを保存する（セッション固定攻撃対策）。
      */
     @Public
     @Override
     public ResponseEntity<UserResponse> login(LoginRequest loginRequest) {
         User user = authService.authenticate(loginRequest.getLoginId(), loginRequest.getPassword());
-        authService.currentSession().setAttribute(AuthService.SESSION_USER_ID, user.getId());
+        authService.rotateSession().setAttribute(AuthService.SESSION_USER_ID, user.getId());
         return ResponseEntity.ok(DtoMapper.toUserResponse(user));
     }
 

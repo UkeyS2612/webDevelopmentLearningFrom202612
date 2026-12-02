@@ -1,5 +1,6 @@
 package com.webDevelopmentLearning.kintai.controller;
 
+import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
 import com.webDevelopmentLearning.kintai.entity.AttendanceRecord;
 import com.webDevelopmentLearning.kintai.generated.api.AttendanceApi;
 import com.webDevelopmentLearning.kintai.generated.model.AttendanceCreateRequest;
@@ -79,8 +80,8 @@ public class AttendanceController implements AttendanceApi {
 
     @Override
     public ResponseEntity<List<AttendanceResponse>> createAttendance(AttendanceCreateRequest req) {
-        if (req.getUserId() == null || req.getWorkDate() == null || req.getAttendanceType() == null || req.getWorkLocationType() == null) {
-            return ResponseEntity.badRequest().build();
+        if (req.getUserId() == null) {
+            throw new IllegalArgumentException(ErrorMessages.USER_REQUIRED);
         }
         authService.assertCanAccessUser(req.getUserId());
         return ResponseEntity.ok(
@@ -90,8 +91,8 @@ public class AttendanceController implements AttendanceApi {
 
     @Override
     public ResponseEntity<List<AttendanceResponse>> updateAttendance(Long id, AttendanceUpdateRequest req) {
-        if (req.getUserId() == null || req.getWorkDate() == null || req.getAttendanceType() == null || req.getWorkLocationType() == null) {
-            return ResponseEntity.badRequest().build();
+        if (req.getUserId() == null) {
+            throw new IllegalArgumentException(ErrorMessages.USER_REQUIRED);
         }
         authService.assertCanAccessUser(req.getUserId());
         return ResponseEntity.ok(

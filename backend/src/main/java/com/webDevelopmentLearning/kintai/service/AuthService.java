@@ -6,6 +6,7 @@ import com.webDevelopmentLearning.kintai.exception.ForbiddenException;
 import com.webDevelopmentLearning.kintai.exception.UnauthorizedException;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import com.webDevelopmentLearning.kintai.util.CryptoHelper;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -99,6 +100,21 @@ public class AuthService {
     public HttpSession currentSession() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
         return attrs.getRequest().getSession();
+    }
+
+    /**
+     * ログイン成功時のセッション固定攻撃（Session Fixation）対策として、
+     * 既存セッションがある場合はセッションIDを再生成し、新しいセッションを返す。
+     */
+    public HttpSession rotateSession() {
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+        HttpServletRequest request = attrs.getRequest();
+        HttpSession existing = request.getSession(false);
+        if (existing != null) {
+            request.changeSessionId();
+            return existing;
+        }
+        return request.getSession(true);
     }
 
     /** 現在のリクエストのセッションからログイン中ユーザーを取得する */
