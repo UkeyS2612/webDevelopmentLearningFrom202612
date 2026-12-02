@@ -101,12 +101,10 @@ public class AttendanceController implements AttendanceApi {
 
     @Override
     public ResponseEntity<List<AttendanceResponse>> deleteAttendance(Long id) {
-        // 削除対象が存在する場合は、そのデータの所有者へのアクセス権を検証する
+        // ログイン済みチェックは AuthInterceptor で完了済み。対象が存在する場合のみ所有者権限を検証する
         AttendanceRecord existing = fetchService.getById(id);
         if (existing != null) {
             authService.assertCanAccessUser(existing.getUserId());
-        } else {
-            authService.requireSessionUser();
         }
         return ResponseEntity.ok(DtoMapper.toAttendanceResponseList(saveService.delete(id)));
     }

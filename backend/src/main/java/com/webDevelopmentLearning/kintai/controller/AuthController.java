@@ -4,6 +4,7 @@ import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.generated.api.AuthApi;
 import com.webDevelopmentLearning.kintai.generated.model.LoginRequest;
 import com.webDevelopmentLearning.kintai.generated.model.UserResponse;
+import com.webDevelopmentLearning.kintai.security.Public;
 import com.webDevelopmentLearning.kintai.service.AuthService;
 import com.webDevelopmentLearning.kintai.util.DtoMapper;
 import lombok.RequiredArgsConstructor;
@@ -23,6 +24,7 @@ public class AuthController implements AuthApi {
     /**
      * ログインID・パスワードを検証し、HTTP セッションにユーザーIDを保存する。
      */
+    @Public
     @Override
     public ResponseEntity<UserResponse> login(LoginRequest loginRequest) {
         User user = authService.authenticate(loginRequest.getLoginId(), loginRequest.getPassword());
@@ -41,6 +43,7 @@ public class AuthController implements AuthApi {
     /**
      * 現在の HTTP セッションを破棄してログアウトする。
      */
+    @Public
     @Override
     public ResponseEntity<Void> logout() {
         authService.currentSession().invalidate();

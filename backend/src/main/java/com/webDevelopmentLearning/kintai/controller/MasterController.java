@@ -8,6 +8,7 @@ import com.webDevelopmentLearning.kintai.generated.model.UserCreateRequest;
 import com.webDevelopmentLearning.kintai.generated.model.UserPageResponse;
 import com.webDevelopmentLearning.kintai.generated.model.UserResponse;
 import com.webDevelopmentLearning.kintai.generated.model.UserUpdateRequest;
+import com.webDevelopmentLearning.kintai.security.RequireAdmin;
 import com.webDevelopmentLearning.kintai.service.AuthService;
 import com.webDevelopmentLearning.kintai.service.RoleGroupService;
 import com.webDevelopmentLearning.kintai.service.UserService;
@@ -21,6 +22,7 @@ import java.util.List;
 /**
  * マスタ管理系（社員マスタ・権限グループマスタ）の REST API を一括で受け付けるコントローラ。
  * OpenAPI から生成された {@link MasterApi} インターフェースを実装する。
+ * ログイン必須・管理者認可チェックは {@code AuthInterceptor}（{@link RequireAdmin}）へ委譲している。
  */
 @RestController
 @RequiredArgsConstructor
@@ -43,33 +45,33 @@ public class MasterController implements MasterApi {
         return ResponseEntity.ok(DtoMapper.toUserResponseList(userService.findAll(prefix)));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<UserPageResponse> getUsersPage(String prefix, Integer page, Integer size) {
-        authService.requireAdmin();
         return ResponseEntity.ok(userService.findPage(prefix, page, size));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<UserResponse> createUser(UserCreateRequest userCreateRequest) {
-        authService.requireAdmin();
         return ResponseEntity.ok(DtoMapper.toUserResponse(userService.create(userCreateRequest)));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<UserResponse> updateUser(Long id, UserUpdateRequest userUpdateRequest) {
-        authService.requireAdmin();
         return ResponseEntity.ok(DtoMapper.toUserResponse(userService.update(id, userUpdateRequest)));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<UserResponse> patchUser(Long id, UserUpdateRequest userUpdateRequest) {
-        authService.requireAdmin();
         return ResponseEntity.ok(DtoMapper.toUserResponse(userService.update(id, userUpdateRequest)));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<Void> deleteUser(Long id) {
-        authService.requireAdmin();
         userService.delete(id);
         return ResponseEntity.noContent().build();
     }
@@ -80,25 +82,24 @@ public class MasterController implements MasterApi {
 
     @Override
     public ResponseEntity<List<RoleGroupResponse>> getRoleGroups() {
-        authService.requireSessionUser();
         return ResponseEntity.ok(DtoMapper.toRoleGroupResponseList(roleGroupService.findAll()));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<RoleGroupResponse> createRoleGroup(RoleGroupSaveRequest roleGroupSaveRequest) {
-        authService.requireAdmin();
         return ResponseEntity.ok(DtoMapper.toRoleGroupResponse(roleGroupService.create(roleGroupSaveRequest)));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<RoleGroupResponse> updateRoleGroup(Long id, RoleGroupSaveRequest roleGroupSaveRequest) {
-        authService.requireAdmin();
         return ResponseEntity.ok(DtoMapper.toRoleGroupResponse(roleGroupService.update(id, roleGroupSaveRequest)));
     }
 
+    @RequireAdmin
     @Override
     public ResponseEntity<Void> deleteRoleGroup(Long id) {
-        authService.requireAdmin();
         roleGroupService.delete(id);
         return ResponseEntity.noContent().build();
     }
