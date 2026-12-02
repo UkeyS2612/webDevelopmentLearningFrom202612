@@ -6,7 +6,7 @@
 
 - `api/openapi.yaml`: OpenAPI 3.0.3 API 仕様書（バックエンド Interface/DTO・フロントエンド TypeScript 型の生成元）
 - `frontend/`: Vue 3 + TypeScript + Vite
-- `backend/`: Spring Boot 3.4 + Gradle + MyBatis + PostgreSQL
+- `backend/`: Spring Boot 4.2 + Gradle + MyBatis + PostgreSQL
 
 ## 入力項目
 

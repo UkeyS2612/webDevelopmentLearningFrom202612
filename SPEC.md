@@ -10,7 +10,7 @@
 | --- | --- |
 | API 仕様（スキーマ） | OpenAPI 3.0.3 (`api/openapi.yaml`) / `openapi-generator` / `openapi-typescript` |
 | フロントエンド | Vue 3 (Composition API) / Vue Router 4 / TypeScript / Vite / Lucide Icons |
-| バックエンド | Spring Boot 3.4.1 (Java 21) / MyBatis 3.0.4 / Apache POI 5.3.0 |
+| バックエンド | Spring Boot 4.2.0 (Java 21) / MyBatis 4.0.1 / Apache POI 5.3.0 |
 | データベース | PostgreSQL (`role_groups` / `users` / `attendance_records` テーブル) |
 
 ---
