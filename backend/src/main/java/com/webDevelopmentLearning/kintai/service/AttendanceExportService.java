@@ -46,13 +46,15 @@ public class AttendanceExportService {
 
     /**
      * 指定社員・指定年月の月次勤務表を Excel (.xlsx) バイト配列として生成する。
+     * 発生した {@link IOException} は呼び出し元（{@code GlobalExceptionHandler}）へそのまま伝播させる。
      *
      * @param userId 対象社員ID
      * @param year   対象年
      * @param month  対象月
      * @return 生成された Excel ファイルのバイト配列
+     * @throws IOException Excel ワークブックの書き出しに失敗した場合
      */
-    public byte[] exportMonthlyExcel(Long userId, int year, int month) {
+    public byte[] exportMonthlyExcel(Long userId, int year, int month) throws IOException {
         // 対象社員情報を DB から取得・復号
         User user = userMapper.findById(userId, cryptoHelper.getCryptoKey());
         if (user == null) {
@@ -194,8 +196,6 @@ public class AttendanceExportService {
 
             wb.write(out);
             return out.toByteArray();
-        } catch (IOException e) {
-            throw new IllegalStateException("Excel ファイルの生成に失敗しました。", e);
         }
     }
 

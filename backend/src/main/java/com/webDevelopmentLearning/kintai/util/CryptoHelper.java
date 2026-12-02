@@ -1,6 +1,7 @@
 package com.webDevelopmentLearning.kintai.util;
 
 import lombok.Getter;
+import lombok.SneakyThrows;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -70,18 +71,16 @@ public class CryptoHelper {
 
     /**
      * 指定文字列に対して HMAC-SHA256 を計算し、小文字の16進文字列で返す。
+     * チェック例外は {@link SneakyThrows} により try-catch せず上位の {@code GlobalExceptionHandler} へ委譲する。
      *
      * @param value ハッシュ化対象の文字列
      * @return 16進表現の HMAC-SHA256 ダイジェスト
      */
+    @SneakyThrows(GeneralSecurityException.class)
     private String hmacSha256Hex(String value) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(hmacKeyBytes, "HmacSHA256"));
-            byte[] digest = mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
-            return HexFormat.of().formatHex(digest);
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("HMAC-SHA256 の計算に失敗しました。", e);
-        }
+        Mac mac = Mac.getInstance("HmacSHA256");
+        mac.init(new SecretKeySpec(hmacKeyBytes, "HmacSHA256"));
+        byte[] digest = mac.doFinal(value.getBytes(StandardCharsets.UTF_8));
+        return HexFormat.of().formatHex(digest);
     }
 }

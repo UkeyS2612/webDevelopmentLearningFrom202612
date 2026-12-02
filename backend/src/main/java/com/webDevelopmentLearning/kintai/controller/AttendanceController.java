@@ -13,6 +13,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -55,6 +56,7 @@ public class AttendanceController {
 
     /**
      * 指定社員・指定年月の月次勤務表を Excel ファイルとしてダウンロード出力する。
+     * {@link IOException} は {@code GlobalExceptionHandler} で一括処理するため catch しない。
      */
     @GetMapping("/export")
     public ResponseEntity<byte[]> exportMonthlyAttendances(
@@ -62,7 +64,7 @@ public class AttendanceController {
             @RequestParam int year,
             @RequestParam int month,
             HttpSession session
-    ) {
+    ) throws IOException {
         authService.assertCanAccessUser(session, userId);
         byte[] bytes = exportService.exportMonthlyExcel(userId, year, month);
         String filename = buildExportFilename(year, month, LocalDateTime.now());

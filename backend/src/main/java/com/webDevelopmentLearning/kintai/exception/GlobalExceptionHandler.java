@@ -1,5 +1,6 @@
 package com.webDevelopmentLearning.kintai.exception;
 
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -10,7 +11,9 @@ import java.util.Map;
 /**
  * コントローラ全体で発生した例外を捕捉し、統一された JSON 形式（{@code {"message": ...}}）の
  * HTTP レスポンスへ変換するグローバル例外ハンドラ。
+ * 個別の Controller や Service に try-catch を書かず、例外を上位へスローして一括処理するための仕組み。
  */
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -60,5 +63,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleForbidden(ForbiddenException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(Map.of("message", ex.getMessage()));
+    }
+
+    /**
+     * 上記以外の予期しない例外（I/O エラーやシステム障害など）を一括で捕捉し、
+     * ログ出力のうえ HTTP 500 (Internal Server Error) を返す。
+     *
+     * @param ex 捕捉された例外
+     * @return エラーメッセージを含むレスポンス
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<Map<String, String>> handleUnexpected(Exception ex) {
+        log.error("予期しないエラーが発生しました。", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(Map.of("message", "システムエラーが発生しました。"));
     }
 }
