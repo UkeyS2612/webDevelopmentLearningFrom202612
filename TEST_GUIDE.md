@@ -134,3 +134,12 @@
 - **なぜこのコードか・効率的な点**:
   - `vi.stubGlobal('fetch', ...)` でブラウザの `fetch` API をモックすることで、バックエンドサーバーを起動せずにリクエスト JSON の構造やエラー変換ロジックを確実に検証できます。
 
+### 4.3 `LoginView.test.ts`（Vue コンポーネント単体テスト）
+- **対象ファイル**: `frontend/src/components/__tests__/LoginView.test.ts`（2テスト）
+- **検証内容**:
+  - ログイン成功時: フォーム入力と送信（`submit`）により `login` API・`handleLoggedIn` が呼ばれ、`router.push({ name: 'attendance' })` へ遷移すること。
+  - ログイン失敗時: フォーム内の `.login-error` 要素にエラーメッセージが表示され、画面遷移しないこと。
+- **なぜこのコードか・効率的な点**:
+  - ファイル先頭の `@vitest-environment jsdom` ディレクティブにより、純粋関数テスト（`attendance.test.ts` 等）の実行速度を落とすことなく、コンポーネントテストのみ `jsdom` 環境で `@vue/test-utils` による描画・DOM操作検証を行っています。
+
+
