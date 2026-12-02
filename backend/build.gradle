@@ -2,6 +2,7 @@ plugins {
     id 'java'
     id 'org.springframework.boot' version '3.4.1'
     id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.openapi.generator' version '7.10.0'
 }
 
 group = 'com.webDevelopmentLearning'
@@ -19,6 +20,7 @@ repositories {
 
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-web'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
     implementation 'org.mybatis.spring.boot:mybatis-spring-boot-starter:3.0.4'
     implementation 'org.springframework.security:spring-security-crypto'
     implementation 'org.apache.poi:poi-ooxml:5.3.0'
@@ -33,4 +35,34 @@ dependencies {
 
 tasks.named('test') {
     useJUnitPlatform()
+}
+
+// OpenAPI 仕様書（../api/openapi.yaml）から Spring Boot 用の API Interface と DTO を自動生成する
+openApiGenerate {
+    generatorName = 'spring'
+    inputSpec = file('../api/openapi.yaml').absolutePath
+    outputDir = layout.buildDirectory.dir('generated/openapi').get().asFile.absolutePath
+    apiPackage = 'com.webDevelopmentLearning.kintai.generated.api'
+    modelPackage = 'com.webDevelopmentLearning.kintai.generated.model'
+    configOptions = [
+        interfaceOnly: 'true',
+        useSpringBoot3: 'true',
+        useTags: 'true',
+        skipDefaultInterface: 'true',
+        documentationProvider: 'none',
+        openApiNullable: 'false',
+        useBeanValidation: 'false'
+    ]
+    typeMappings = [
+        DateTime: 'java.time.LocalDateTime'
+    ]
+    importMappings = [
+        LocalDateTime: 'java.time.LocalDateTime'
+    ]
+}
+
+sourceSets.main.java.srcDir layout.buildDirectory.dir('generated/openapi/src/main/java')
+
+tasks.named('compileJava') {
+    dependsOn tasks.named('openApiGenerate')
 }

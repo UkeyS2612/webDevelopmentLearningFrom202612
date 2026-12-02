@@ -8,9 +8,10 @@
 
 | レイヤー | 技術 |
 | --- | --- |
+| API 仕様（スキーマ） | OpenAPI 3.0.3 (`api/openapi.yaml`) / `openapi-generator` / `openapi-typescript` |
 | フロントエンド | Vue 3 (Composition API) / Vue Router 4 / TypeScript / Vite / Lucide Icons |
 | バックエンド | Spring Boot 3.4.1 (Java 21) / MyBatis 3.0.4 / Apache POI 5.3.0 |
-| データベース | PostgreSQL (`attendance_records` テーブル) |
+| データベース | PostgreSQL (`role_groups` / `users` / `attendance_records` テーブル) |
 
 ---
 
@@ -115,7 +116,8 @@
 
 ## 4. API 仕様
 
-ベースパス: `/api/attendances`
+> **API 仕様の唯一の正（Single Source of Truth）**: [`api/openapi.yaml`](api/openapi.yaml)  
+> 本アプリは OpenAPI スキーマ駆動開発（Contract-First）を採用しており、バックエンドの API インターフェース／DTO は Gradle (`openApiGenerate`)、フロントエンドの TypeScript 型定義は `npm run dev` / `npm run build`（内部で `npm run generate:api` を自動実行）によって `api/openapi.yaml` から自動生成される。
 
 | メソッド | パス | 説明 | ステータスコード |
 | --- | --- | --- | --- |
@@ -124,14 +126,18 @@
 | `POST` | `/api/auth/logout` | セッション破棄 | `204 No Content` |
 | `GET` | `/api/users` | 社員一覧を `id` 昇順で取得（管理者は全件、一般は本人のみ） | `200 OK` |
 | `GET` | `/api/users/page?page={page}&size={size}&prefix={prefix}` | `LIMIT / OFFSET` による社員ページネーション取得（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` |
-| `POST` | `/api/users` | 社員を新規登録 | `200 OK` / `400 Bad Request` / `409 Conflict` |
-| `PUT` | `/api/users/{id}` | 社員情報を更新（パスワード任意） | `200 OK` / `400 Bad Request` / `409 Conflict` |
-| `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可） | `204 No Content` / `400 Bad Request` |
+| `POST` | `/api/users` | 社員を新規登録（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
+| `PUT` / `PATCH` | `/api/users/{id}` | 社員情報を更新（入力項目のみ部分更新可、管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
+| `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可、管理者のみ） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
+| `GET` | `/api/role-groups` | 権限グループ一覧を取得 | `200 OK` |
+| `POST` | `/api/role-groups` | 権限グループを新規作成（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
+| `PUT` | `/api/role-groups/{id}` | 権限グループを更新（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
+| `DELETE` | `/api/role-groups/{id}` | 権限グループを削除（初期グループ・使用中は不可、管理者のみ） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
 | `GET` | `/api/attendances?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠一覧を `work_date` 昇順で取得 | `200 OK` |
 | `GET` | `/api/attendances/export?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠表を `.xlsx`（Apache POI、`kintai_YYYY-MM_yyyyMMddHHmmss.SSS.xlsx`）でダウンロード | `200 OK` / `403 Forbidden` |
-| `POST` | `/api/attendances` | 勤怠を新規登録 | `200 OK` / `400 Bad Request` / `409 Conflict` |
-| `PUT` | `/api/attendances/{id}` | 勤怠を更新（楽観的排他制御あり） | `200 OK` / `400 Bad Request` / `409 Conflict` |
-| `DELETE` | `/api/attendances/{id}` | 指定 ID の勤怠を削除 | `204 No Content` |
+| `POST` | `/api/attendances` | 勤怠を新規登録し、登録後の対象月の最新一覧を返却 | `200 OK` / `400 Bad Request` / `409 Conflict` |
+| `PUT` | `/api/attendances/{id}` | 勤怠を更新（楽観的排他制御あり）し、更新後の対象月の最新一覧を返却 | `200 OK` / `400 Bad Request` / `409 Conflict` |
+| `DELETE` | `/api/attendances/{id}` | 指定 ID の勤怠を削除し、削除後の対象月の最新一覧を返却 | `200 OK` / `409 Conflict` |
 
 ---
 
@@ -153,3 +159,4 @@
 ### 5.3 楽観的排他制御
 - **登録時 (`POST`)**: 同一 `workDate` が既に存在する場合は `409 Conflict` を返す。
 - **更新時 (`PUT`)**: リクエストの `updatedAt` が必須（未指定は `400 Bad Request`）。`WHERE id = #{id} AND updated_at = #{updatedAt}` で更新し、更新件数が `0` 件の場合は他操作による更新・削除とみなし `409 Conflict` を返す。
+- **削除時 (`DELETE`)**: 対象レコードが既に別操作で削除済みの場合は `409 Conflict` を返す。

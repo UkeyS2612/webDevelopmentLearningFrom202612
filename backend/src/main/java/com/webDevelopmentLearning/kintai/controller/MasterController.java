@@ -1,28 +1,29 @@
 package com.webDevelopmentLearning.kintai.controller;
 
-import com.webDevelopmentLearning.kintai.dto.RoleGroupSaveRequest;
-import com.webDevelopmentLearning.kintai.dto.UserPageResponse;
-import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
-import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.entity.User;
+import com.webDevelopmentLearning.kintai.generated.api.MasterApi;
+import com.webDevelopmentLearning.kintai.generated.model.RoleGroupDto;
+import com.webDevelopmentLearning.kintai.generated.model.RoleGroupSaveRequest;
+import com.webDevelopmentLearning.kintai.generated.model.UserDto;
+import com.webDevelopmentLearning.kintai.generated.model.UserPageResponse;
+import com.webDevelopmentLearning.kintai.generated.model.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.service.AuthService;
 import com.webDevelopmentLearning.kintai.service.RoleGroupService;
 import com.webDevelopmentLearning.kintai.service.UserService;
-import jakarta.servlet.http.HttpSession;
+import com.webDevelopmentLearning.kintai.util.DtoMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 
 /**
  * マスタ管理系（社員マスタ・権限グループマスタ）の REST API を一括で受け付けるコントローラ。
- * 一般ユーザーは自ユーザー情報および権限グループ一覧の参照のみ可能で、登録・更新・削除は管理者権限が必要。
+ * OpenAPI から生成された {@link MasterApi} インターフェースを実装する。
  */
 @RestController
-@RequestMapping("/api")
 @RequiredArgsConstructor
-public class MasterController {
+public class MasterController implements MasterApi {
 
     private final UserService userService;
     private final RoleGroupService roleGroupService;
@@ -32,82 +33,42 @@ public class MasterController {
     // 社員マスタ (/api/users)
     // =========================================================================
 
-    /**
-     * 社員一覧を取得する。一般ユーザーの場合は自分自身のみを返す。
-     */
-    @GetMapping("/users")
-    public List<User> getUsers(
-            @RequestParam(required = false) String prefix,
-            HttpSession session
-    ) {
-        User loginUser = authService.requireSessionUser(session);
+    @Override
+    public ResponseEntity<List<UserDto>> getUsers(String prefix) {
+        User loginUser = authService.requireSessionUser();
         if (!Boolean.TRUE.equals(loginUser.getCanViewAll())) {
-            return List.of(loginUser);
+            return ResponseEntity.ok(List.of(DtoMapper.toUserDto(loginUser)));
         }
-        return userService.findAll(prefix);
+        return ResponseEntity.ok(DtoMapper.toUserDtoList(userService.findAll(prefix)));
     }
 
-    /**
-     * 社員一覧をページネーション付きで取得する（管理者のみ）。
-     */
-    @GetMapping("/users/page")
-    public UserPageResponse getUsersPage(
-            @RequestParam(required = false) String prefix,
-            @RequestParam(defaultValue = "1") int page,
-            @RequestParam(defaultValue = "20") int size,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
-        return userService.findPage(prefix, page, size);
+    @Override
+    public ResponseEntity<UserPageResponse> getUsersPage(String prefix, Integer page, Integer size) {
+        authService.requireAdmin();
+        return ResponseEntity.ok(userService.findPage(prefix, page, size));
     }
 
-    /**
-     * 社員を新規登録する（管理者のみ）。
-     */
-    @PostMapping("/users")
-    public ResponseEntity<User> createUser(
-            @RequestBody UserSaveRequest request,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
-        return ResponseEntity.ok(userService.create(request));
+    @Override
+    public ResponseEntity<UserDto> createUser(UserSaveRequest userSaveRequest) {
+        authService.requireAdmin();
+        return ResponseEntity.ok(DtoMapper.toUserDto(userService.create(userSaveRequest)));
     }
 
-    /**
-     * 社員情報を更新する（PUT / 管理者のみ）。
-     */
-    @PutMapping("/users/{id}")
-    public ResponseEntity<User> updateUser(
-            @PathVariable Long id,
-            @RequestBody UserSaveRequest request,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
-        return ResponseEntity.ok(userService.update(id, request));
+    @Override
+    public ResponseEntity<UserDto> updateUser(Long id, UserSaveRequest userSaveRequest) {
+        authService.requireAdmin();
+        return ResponseEntity.ok(DtoMapper.toUserDto(userService.update(id, userSaveRequest)));
     }
 
-    /**
-     * 社員情報を部分更新する（PATCH / 管理者のみ）。
-     */
-    @PatchMapping("/users/{id}")
-    public ResponseEntity<User> patchUser(
-            @PathVariable Long id,
-            @RequestBody UserSaveRequest request,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
-        return ResponseEntity.ok(userService.update(id, request));
+    @Override
+    public ResponseEntity<UserDto> patchUser(Long id, UserSaveRequest userSaveRequest) {
+        authService.requireAdmin();
+        return ResponseEntity.ok(DtoMapper.toUserDto(userService.update(id, userSaveRequest)));
     }
 
-    /**
-     * 指定IDの社員を削除する（管理者のみ）。
-     */
-    @DeleteMapping("/users/{id}")
-    public ResponseEntity<Void> deleteUser(
-            @PathVariable Long id,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
+    @Override
+    public ResponseEntity<Void> deleteUser(Long id) {
+        authService.requireAdmin();
         userService.delete(id);
         return ResponseEntity.noContent().build();
     }
@@ -116,49 +77,27 @@ public class MasterController {
     // 権限グループマスタ (/api/role-groups)
     // =========================================================================
 
-    /**
-     * 権限グループ一覧を取得する（ログイン済み全ユーザー利用可）。
-     */
-    @GetMapping("/role-groups")
-    public List<RoleGroup> getRoleGroups(HttpSession session) {
-        authService.requireSessionUser(session);
-        return roleGroupService.findAll();
+    @Override
+    public ResponseEntity<List<RoleGroupDto>> getRoleGroups() {
+        authService.requireSessionUser();
+        return ResponseEntity.ok(DtoMapper.toRoleGroupDtoList(roleGroupService.findAll()));
     }
 
-    /**
-     * 権限グループを新規作成する（管理者のみ）。
-     */
-    @PostMapping("/role-groups")
-    public ResponseEntity<RoleGroup> createRoleGroup(
-            @RequestBody RoleGroupSaveRequest request,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
-        return ResponseEntity.ok(roleGroupService.create(request));
+    @Override
+    public ResponseEntity<RoleGroupDto> createRoleGroup(RoleGroupSaveRequest roleGroupSaveRequest) {
+        authService.requireAdmin();
+        return ResponseEntity.ok(DtoMapper.toRoleGroupDto(roleGroupService.create(roleGroupSaveRequest)));
     }
 
-    /**
-     * 権限グループを更新する（管理者のみ）。
-     */
-    @PutMapping("/role-groups/{id}")
-    public ResponseEntity<RoleGroup> updateRoleGroup(
-            @PathVariable Long id,
-            @RequestBody RoleGroupSaveRequest request,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
-        return ResponseEntity.ok(roleGroupService.update(id, request));
+    @Override
+    public ResponseEntity<RoleGroupDto> updateRoleGroup(Long id, RoleGroupSaveRequest roleGroupSaveRequest) {
+        authService.requireAdmin();
+        return ResponseEntity.ok(DtoMapper.toRoleGroupDto(roleGroupService.update(id, roleGroupSaveRequest)));
     }
 
-    /**
-     * 権限グループを削除する（管理者のみ）。
-     */
-    @DeleteMapping("/role-groups/{id}")
-    public ResponseEntity<Void> deleteRoleGroup(
-            @PathVariable Long id,
-            HttpSession session
-    ) {
-        authService.requireAdmin(session);
+    @Override
+    public ResponseEntity<Void> deleteRoleGroup(Long id) {
+        authService.requireAdmin();
         roleGroupService.delete(id);
         return ResponseEntity.noContent().build();
     }

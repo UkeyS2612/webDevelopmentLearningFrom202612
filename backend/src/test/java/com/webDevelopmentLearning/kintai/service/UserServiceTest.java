@@ -1,9 +1,9 @@
 package com.webDevelopmentLearning.kintai.service;
 
-import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.generated.model.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import com.webDevelopmentLearning.kintai.util.CryptoHelper;

@@ -11,6 +11,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
  * ログイン認証およびセッションベースの認可チェックを行うサービス。
@@ -88,5 +90,29 @@ public class AuthService {
         if (!Boolean.TRUE.equals(loginUser.getCanViewAll()) && !loginUser.getId().equals(targetUserId)) {
             throw new ForbiddenException(ErrorMessages.FORBIDDEN);
         }
+    }
+
+    /**
+     * 現在のリクエストスレッドに紐づく {@link HttpSession} を取得する。
+     * OpenAPI 自動生成インターフェースの引数に {@code HttpSession} を含めないために使用する。
+     */
+    public HttpSession currentSession() {
+        ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
+        return attrs.getRequest().getSession();
+    }
+
+    /** 現在のリクエストのセッションからログイン中ユーザーを取得する */
+    public User requireSessionUser() {
+        return requireSessionUser(currentSession());
+    }
+
+    /** 現在のリクエストのセッションが管理者権限であることを検証する */
+    public User requireAdmin() {
+        return requireAdmin(currentSession());
+    }
+
+    /** 現在のリクエストのセッションが指定社員へアクセス可能か検証する */
+    public void assertCanAccessUser(Long targetUserId) {
+        assertCanAccessUser(currentSession(), targetUserId);
     }
 }

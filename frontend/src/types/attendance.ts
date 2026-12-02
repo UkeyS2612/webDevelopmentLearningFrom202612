@@ -1,3 +1,7 @@
+import type { components } from './generated-api'
+
+type ApiSchemas = components['schemas']
+
 export type AttendanceType =
   | '通常勤務'
   | '有給休暇'
@@ -8,67 +12,21 @@ export type AttendanceType =
 
 export type WorkLocationType = '出社' | '在宅' | '外出'
 
-export interface RoleGroup {
-  id: number
-  code: string
-  name: string
-  canViewAll: boolean
-  createdAt?: string
-}
+// OpenAPI (api/openapi.yaml) から自動生成された型を唯一の正として再エクスポートする
+export type RoleGroup = ApiSchemas['RoleGroupDto']
+export type RoleGroupSavePayload = ApiSchemas['RoleGroupSaveRequest']
+export type User = ApiSchemas['UserDto']
+export type UserPageResponse = ApiSchemas['UserPageResponse']
+export type UserSavePayload = ApiSchemas['UserSaveRequest']
+export type LoginPayload = ApiSchemas['LoginRequest']
 
-export interface RoleGroupSavePayload {
-  code: string
-  name: string
-  canViewAll: boolean
-}
-
-export interface User {
-  id: number
-  name: string
-  nameKana: string
-  loginId: string
-  roleGroupId: number
-  roleGroupCode: string
-  roleGroupName: string
-  canViewAll: boolean
-  createdAt?: string
-}
-
-export interface UserPageResponse {
-  items: User[]
-  total: number
-  page: number
-  size: number
-  totalPages: number
-}
-
-export interface UserSavePayload {
-  name?: string
-  nameKana?: string
-  loginId?: string
-  password?: string
-  roleGroupId?: number
-}
-
-export interface LoginPayload {
-  loginId: string
-  password: string
-}
-
-export interface AttendanceRecord {
-  id?: number
-  userId: number
-  workDate: string // YYYY-MM-DD
-  startTime: string | null // HH:mm or HH:mm:ss
-  endTime: string | null // HH:mm or HH:mm:ss
-  endDate: string | null // YYYY-MM-DD
-  breakMinutes: number
-  lateNightBreakMinutes: number
+// attendanceType / workLocationType だけフロント側の厳密なユニオン型に絞り込む
+export type AttendanceRecord = Omit<
+  ApiSchemas['AttendanceRecordDto'],
+  'attendanceType' | 'workLocationType'
+> & {
   attendanceType: AttendanceType
   workLocationType: WorkLocationType
-  remarks: string
-  createdAt?: string
-  updatedAt?: string
 }
 
 export const ATTENDANCE_TYPES: AttendanceType[] = [

@@ -1,9 +1,9 @@
 package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
-import com.webDevelopmentLearning.kintai.dto.RoleGroupSaveRequest;
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.generated.model.RoleGroupSaveRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;

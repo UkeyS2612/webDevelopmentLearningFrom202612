@@ -4,6 +4,7 @@
 
 ## 構成
 
+- `api/openapi.yaml`: OpenAPI 3.0.3 API 仕様書（バックエンド Interface/DTO・フロントエンド TypeScript 型の生成元）
 - `frontend/`: Vue 3 + TypeScript + Vite
 - `backend/`: Spring Boot 3.4 + Gradle + MyBatis + PostgreSQL
 
@@ -76,3 +77,5 @@ npm run dev
 ```
 
 ブラウザで `http://localhost:5173` を開きます。
+
+※ `api/openapi.yaml` を変更した際も、バックエンド（Gradle）およびフロントエンド（`npm run dev` / `npm run build`）の実行時に型・インターフェースが自動で再生成されます（手動実行したい場合は `npm run generate:api`）。

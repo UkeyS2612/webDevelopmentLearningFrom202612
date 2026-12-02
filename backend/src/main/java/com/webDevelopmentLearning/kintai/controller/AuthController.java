@@ -1,47 +1,49 @@
 package com.webDevelopmentLearning.kintai.controller;
 
-import com.webDevelopmentLearning.kintai.dto.LoginRequest;
 import com.webDevelopmentLearning.kintai.entity.User;
+import com.webDevelopmentLearning.kintai.generated.api.AuthApi;
+import com.webDevelopmentLearning.kintai.generated.model.LoginRequest;
+import com.webDevelopmentLearning.kintai.generated.model.UserDto;
 import com.webDevelopmentLearning.kintai.service.AuthService;
-import jakarta.servlet.http.HttpSession;
+import com.webDevelopmentLearning.kintai.util.DtoMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.RestController;
 
 /**
  * ログイン・ログアウトおよび現在ログイン中のユーザー情報取得を提供する REST コントローラ。
+ * OpenAPI から生成された {@link AuthApi} インターフェースを実装し、仕様との整合性をコンパイル時に保証する。
  */
 @RestController
-@RequestMapping("/api/auth")
 @RequiredArgsConstructor
-public class AuthController {
+public class AuthController implements AuthApi {
 
     private final AuthService authService;
 
     /**
      * ログインID・パスワードを検証し、HTTP セッションにユーザーIDを保存する。
      */
-    @PostMapping("/login")
-    public ResponseEntity<User> login(@RequestBody LoginRequest request, HttpSession session) {
-        User user = authService.authenticate(request.getLoginId(), request.getPassword());
-        session.setAttribute(AuthService.SESSION_USER_ID, user.getId());
-        return ResponseEntity.ok(user);
+    @Override
+    public ResponseEntity<UserDto> login(LoginRequest loginRequest) {
+        User user = authService.authenticate(loginRequest.getLoginId(), loginRequest.getPassword());
+        authService.currentSession().setAttribute(AuthService.SESSION_USER_ID, user.getId());
+        return ResponseEntity.ok(DtoMapper.toUserDto(user));
     }
 
     /**
      * セッションから現在ログイン中のユーザー情報を返す（未ログイン時は 401）。
      */
-    @GetMapping("/me")
-    public ResponseEntity<User> me(HttpSession session) {
-        return ResponseEntity.ok(authService.requireSessionUser(session));
+    @Override
+    public ResponseEntity<UserDto> me() {
+        return ResponseEntity.ok(DtoMapper.toUserDto(authService.requireSessionUser()));
     }
 
     /**
      * 現在の HTTP セッションを破棄してログアウトする。
      */
-    @PostMapping("/logout")
-    public ResponseEntity<Void> logout(HttpSession session) {
-        session.invalidate();
+    @Override
+    public ResponseEntity<Void> logout() {
+        authService.currentSession().invalidate();
         return ResponseEntity.noContent().build();
     }
 }

@@ -1,13 +1,14 @@
 package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
-import com.webDevelopmentLearning.kintai.dto.UserPageResponse;
-import com.webDevelopmentLearning.kintai.dto.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.generated.model.UserPageResponse;
+import com.webDevelopmentLearning.kintai.generated.model.UserSaveRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import com.webDevelopmentLearning.kintai.util.CryptoHelper;
+import com.webDevelopmentLearning.kintai.util.DtoMapper;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -81,7 +82,7 @@ public class UserService {
                 ? List.of()
                 : userMapper.findPage(prefixHmac, safeSize, offset, cryptoHelper.getCryptoKey());
 
-        return new UserPageResponse(items, total, safePage, safeSize, totalPages);
+        return new UserPageResponse(DtoMapper.toUserDtoList(items), total, safePage, safeSize, totalPages);
     }
 
     /**
