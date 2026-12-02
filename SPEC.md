@@ -60,10 +60,6 @@
 - **ユーザー修正 (`UserEditView.vue`)**: 左側に「修正前」、右側に「修正後」を並べ、修正後に入力された項目のみを部分更新（`PATCH /api/users/{id}`）する。
 - **ユーザー削除 (`UserDeleteView.vue`)**: 削除対象の内容を確認した上で削除する（最後の1名・勤怠データが存在するユーザーは削除不可）。
 
-### 2.6 権限グループマスター画面（管理者のみ）
-- サイドメニューの「権限グループマスター」から切り替えられる（`RoleGroupMasterView.vue`）。
-- 権限グループ（初期値: `ADMIN` / `管理者`・全体閲覧、`GENERAL` / `一般`・本人のみ）の一覧表示、新規登録、編集、削除を行える（初期グループ `ADMIN` / `GENERAL` および社員に割り当て済みのグループは削除不可）。
-
 ---
 
 ## 3. データベース仕様
@@ -129,10 +125,10 @@
 | `POST` | `/api/users` | 社員を新規登録（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
 | `PUT` / `PATCH` | `/api/users/{id}` | 社員情報を更新（入力項目のみ部分更新可、管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
 | `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可、管理者のみ） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
-| `GET` | `/api/role-groups` | 権限グループ一覧を取得 | `200 OK` |
-| `POST` | `/api/role-groups` | 権限グループを新規作成（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
-| `PUT` | `/api/role-groups/{id}` | 権限グループを更新（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
-| `DELETE` | `/api/role-groups/{id}` | 権限グループを削除（初期グループ・使用中は不可、管理者のみ） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
+| `GET` | `/api/role-groups` | 権限グループ一覧を取得（ユーザー登録・修正時の選択用） | `200 OK` |
+| `POST` | `/api/role-groups` | 権限グループを新規作成（管理者のみ・API のみ提供） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
+| `PUT` | `/api/role-groups/{id}` | 権限グループを更新（管理者のみ・API のみ提供） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
+| `DELETE` | `/api/role-groups/{id}` | 権限グループを削除（初期グループ・使用中は不可、管理者のみ・API のみ提供） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
 | `GET` | `/api/attendances?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠一覧を `work_date` 昇順で取得 | `200 OK` |
 | `GET` | `/api/attendances/export?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠表を `.xlsx`（Apache POI、`kintai_YYYY-MM_yyyyMMddHHmmss.SSS.xlsx`）でダウンロード | `200 OK` / `403 Forbidden` |
 | `POST` | `/api/attendances` | 勤怠を新規登録し、登録後の対象月の最新一覧を返却 | `200 OK` / `400 Bad Request` / `409 Conflict` |

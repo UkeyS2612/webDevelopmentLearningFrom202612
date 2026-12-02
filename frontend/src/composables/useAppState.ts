@@ -166,11 +166,6 @@ async function handleUsersUpdated() {
   }
 }
 
-async function handleRoleGroupsUpdated() {
-  await loadRoleGroups()
-  await handleUsersUpdated()
-}
-
 /**
  * 初回ページ遷移時に一度だけ `/api/auth/me` を呼び出してログイン状態を確定する。
  * 同時呼び出し時は同じ Promise を共有して多重リクエストを防ぐ。
@@ -289,7 +284,6 @@ export function useAppState() {
     clearSessionState,
     handleLogout,
     handleUsersUpdated,
-    handleRoleGroupsUpdated,
     ensureAuthChecked,
     prevMonth,
     nextMonth,

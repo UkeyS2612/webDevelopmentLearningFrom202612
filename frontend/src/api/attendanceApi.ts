@@ -6,7 +6,6 @@ import type {
   AttendanceUpdatePayload,
   LoginPayload,
   RoleGroup,
-  RoleGroupSavePayload,
   User,
   UserCreatePayload,
   UserPageResponse,
@@ -173,40 +172,6 @@ export async function fetchRoleGroups(): Promise<RoleGroup[]> {
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.FETCH_ROLE_GROUPS_FAILED))
   }
   return (await res.json()) as RoleGroup[]
-}
-
-export async function createRoleGroup(payload: RoleGroupSavePayload): Promise<RoleGroup> {
-  const res = await requestApi('/api/role-groups', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.ROLE_GROUP_SAVE_FAILED))
-  }
-  return (await res.json()) as RoleGroup
-}
-
-export async function updateRoleGroup(
-  id: number,
-  payload: RoleGroupSavePayload
-): Promise<RoleGroup> {
-  const res = await requestApi(`/api/role-groups/${id}`, {
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  })
-  if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.ROLE_GROUP_SAVE_FAILED))
-  }
-  return (await res.json()) as RoleGroup
-}
-
-export async function deleteRoleGroup(id: number): Promise<void> {
-  const res = await requestApi(`/api/role-groups/${id}`, { method: 'DELETE' })
-  if (!res.ok) {
-    throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.ROLE_GROUP_DELETE_FAILED))
-  }
 }
 
 export async function fetchMonthlyAttendances(
