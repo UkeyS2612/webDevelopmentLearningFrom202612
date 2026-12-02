@@ -12,21 +12,31 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * ログイン認証およびセッションベースの認可チェックを行うサービス。
+ */
 @Service
 @Transactional(readOnly = true)
 @RequiredArgsConstructor
 public class AuthService {
 
+    /** HTTP セッションにログイン中ユーザーの ID を格納するためのキー名 */
     public static final String SESSION_USER_ID = "LOGIN_USER_ID";
 
     private final UserMapper userMapper;
     private final PasswordEncoder passwordEncoder;
     private final CryptoHelper cryptoHelper;
 
+    /**
+     * ログインIDと平文パスワードで認証を行い、一致した社員情報を返す。
+     *
+     * @throws UnauthorizedException 認証失敗時（ID未入力・ユーザー不在・パスワード不一致）
+     */
     public User authenticate(String loginId, String password) {
         if (loginId == null || loginId.isBlank() || password == null || password.isBlank()) {
             throw new UnauthorizedException(ErrorMessages.LOGIN_FAILED);
         }
+        // DB からログインIDに一致する社員を取得し、BCrypt でパスワードを照合
         User user = userMapper.findByLoginId(loginId.trim(), cryptoHelper.getCryptoKey());
         if (user == null || user.getPasswordHash() == null
                 || !passwordEncoder.matches(password, user.getPasswordHash())) {
@@ -35,6 +45,9 @@ public class AuthService {
         return user;
     }
 
+    /**
+     * 社員IDからユーザー情報を取得する。存在しない場合は未認証例外を送出する。
+     */
     public User getById(Long id) {
         User user = userMapper.findById(id, cryptoHelper.getCryptoKey());
         if (user == null) {
@@ -43,6 +56,9 @@ public class AuthService {
         return user;
     }
 
+    /**
+     * 現在の HTTP セッションからログイン中ユーザーを取得する。未ログイン時は 401 例外。
+     */
     public User requireSessionUser(HttpSession session) {
         Object userId = session.getAttribute(SESSION_USER_ID);
         if (!(userId instanceof Long id)) {
@@ -51,6 +67,10 @@ public class AuthService {
         return getById(id);
     }
 
+    /**
+     * 管理者権限（{@code canViewAll == true}）を持つログインユーザーであることを検証する。
+     * 権限不足時は 403 例外。
+     */
     public User requireAdmin(HttpSession session) {
         User user = requireSessionUser(session);
         if (!Boolean.TRUE.equals(user.getCanViewAll())) {
@@ -59,6 +79,10 @@ public class AuthService {
         return user;
     }
 
+    /**
+     * 指定された対象社員（{@code targetUserId}）の勤怠データへアクセスできるか検証する。
+     * 管理者、または本人自身のデータである場合のみ許可する。
+     */
     public void assertCanAccessUser(HttpSession session, Long targetUserId) {
         User loginUser = requireSessionUser(session);
         if (!Boolean.TRUE.equals(loginUser.getCanViewAll()) && !loginUser.getId().equals(targetUserId)) {

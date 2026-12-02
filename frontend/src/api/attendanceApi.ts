@@ -9,6 +9,9 @@ import type {
   UserSavePayload,
 } from '../types/attendance'
 
+/**
+ * 楽観的ロック競合（HTTP 409 Conflict）を表す専用エラークラス。
+ */
 export class OptimisticLockError extends Error {
   constructor(message: string) {
     super(message)
@@ -16,12 +19,19 @@ export class OptimisticLockError extends Error {
   }
 }
 
+/** 401 未認証レスポンス受信時に呼び出されるコールバック（ルーター側で登録） */
 let onUnauthorized: (() => void) | null = null
 
+/**
+ * 認証API以外で 401 を受け取った際のログアウト誘導ハンドラを登録する。
+ */
 export function setUnauthorizedHandler(handler: () => void): void {
   onUnauthorized = handler
 }
 
+/**
+ * Vite プロキシ経由でバックエンド未起動時などに返る 502+ または非 JSON 500 レスポンスを判定する。
+ */
 function isBackendUnreachableResponse(res: Response): boolean {
   if (res.status >= 502) return true
   if (res.status === 500) {
@@ -31,11 +41,16 @@ function isBackendUnreachableResponse(res: Response): boolean {
   return false
 }
 
+/** レスポンス JSON の message フィールドを取り出し、取得できない場合はフォールバック文言を返す */
 async function parseErrorMessage(res: Response, fallback: string): Promise<string> {
   const errBody = (await res.json().catch(() => null)) as { message?: string } | null
   return errBody?.message || `${fallback} (HTTP ${res.status})`
 }
 
+/**
+ * セッション Cookie 付き（{@code credentials: 'include'}）で API を呼び出す共通ラッパー。
+ * サーバー到達不可や 401 セッション切れを共通ハンドリングする。
+ */
 async function requestApi(url: string, init?: RequestInit): Promise<Response> {
   let res: Response
   try {
@@ -51,6 +66,7 @@ async function requestApi(url: string, init?: RequestInit): Promise<Response> {
     throw new Error(ERROR_MESSAGES.BACKEND_UNREACHABLE)
   }
 
+  // 認証系API以外で 401 が返った場合はセッション切れとみなしログイン画面へ戻す
   if (res.status === 401 && !url.startsWith('/api/auth/')) {
     onUnauthorized?.()
   }
@@ -58,6 +74,7 @@ async function requestApi(url: string, init?: RequestInit): Promise<Response> {
   return res
 }
 
+/** 現在のログイン中ユーザー情報を取得する（未ログイン時は null） */
 export async function fetchCurrentUser(): Promise<User | null> {
   const res = await requestApi('/api/auth/me')
   if (res.status === 401) {
@@ -275,6 +292,7 @@ function extractDownloadFilename(
   return fallback
 }
 
+/** 指定社員・指定年月の月次勤務表 Excel (.xlsx) をダウンロードする */
 export async function downloadAttendanceExcel(
   userId: number,
   year: number,
@@ -287,6 +305,7 @@ export async function downloadAttendanceExcel(
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.EXPORT_FAILED))
   }
 
+  // Blob から一時 URL を生成し、隠し <a> タグ経由でブラウザダウンロードを発火させる
   const blob = await res.blob()
   const fallback = `kintai_${year}-${String(month).padStart(2, '0')}_${formatExportTimestamp(new Date())}.xlsx`
   const filename = extractDownloadFilename(res.headers.get('content-disposition'), fallback)

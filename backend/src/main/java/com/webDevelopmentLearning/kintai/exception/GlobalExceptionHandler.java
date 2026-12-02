@@ -7,27 +7,55 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
+/**
+ * コントローラ全体で発生した例外を捕捉し、統一された JSON 形式（{@code {"message": ...}}）の
+ * HTTP レスポンスへ変換するグローバル例外ハンドラ。
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * 楽観的ロック競合発生時に HTTP 409 (Conflict) を返す。
+     *
+     * @param ex 楽観的ロック競合例外
+     * @return エラーメッセージを含むレスポンス
+     */
     @ExceptionHandler(OptimisticLockConflictException.class)
     public ResponseEntity<Map<String, String>> handleConflict(OptimisticLockConflictException ex) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
                 .body(Map.of("message", ex.getMessage()));
     }
 
+    /**
+     * 入力値バリデーションエラー等の不正引数時に HTTP 400 (Bad Request) を返す。
+     *
+     * @param ex 不正引数例外
+     * @return エラーメッセージを含むレスポンス
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", ex.getMessage()));
     }
 
+    /**
+     * 未ログイン・セッション切れ時に HTTP 401 (Unauthorized) を返す。
+     *
+     * @param ex 認証エラー例外
+     * @return エラーメッセージを含むレスポンス
+     */
     @ExceptionHandler(UnauthorizedException.class)
     public ResponseEntity<Map<String, String>> handleUnauthorized(UnauthorizedException ex) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(Map.of("message", ex.getMessage()));
     }
 
+    /**
+     * 権限不足（一般ユーザーが管理者専用操作を実行しようとした等）時に HTTP 403 (Forbidden) を返す。
+     *
+     * @param ex 権限エラー例外
+     * @return エラーメッセージを含むレスポンス
+     */
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<Map<String, String>> handleForbidden(ForbiddenException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)

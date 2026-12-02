@@ -44,18 +44,29 @@ public class AttendanceExportService {
     private final UserMapper userMapper;
     private final CryptoHelper cryptoHelper;
 
+    /**
+     * 指定社員・指定年月の月次勤務表を Excel (.xlsx) バイト配列として生成する。
+     *
+     * @param userId 対象社員ID
+     * @param year   対象年
+     * @param month  対象月
+     * @return 生成された Excel ファイルのバイト配列
+     */
     public byte[] exportMonthlyExcel(Long userId, int year, int month) {
+        // 対象社員情報を DB から取得・復号
         User user = userMapper.findById(userId, cryptoHelper.getCryptoKey());
         if (user == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
 
+        // 月初〜月末の勤怠レコードを DB から取得し、日付キーの Map に変換
         YearMonth ym = YearMonth.of(year, month);
         List<AttendanceRecord> records = attendanceMapper.findByDateRange(userId, ym.atDay(1), ym.atEndOfMonth());
         Map<LocalDate, AttendanceRecord> byDate = records.stream()
                 .collect(Collectors.toMap(AttendanceRecord::getWorkDate, Function.identity(), (a, b) -> b));
         int daysInMonth = ym.lengthOfMonth();
 
+        // サマリー集計（欠勤・有給を除いた出勤日数、在宅日数、総実働時間、総休憩時間）
         long workingDays = records.stream()
                 .filter(r -> !"欠勤".equals(r.getAttendanceType()) && !"有給休暇".equals(r.getAttendanceType()))
                 .count();
@@ -188,6 +199,10 @@ public class AttendanceExportService {
         }
     }
 
+    /**
+     * 1日分の実働時間（分）を計算する。
+     * 翌日退勤（{@code endDate > workDate}）を考慮して開始〜終了の差分を取り、通常休憩＋深夜休憩を差し引く。
+     */
     private long calcWorkingMinutes(AttendanceRecord rec) {
         if (rec.getWorkDate() == null || rec.getStartTime() == null || rec.getEndTime() == null) {
             return 0;
@@ -200,14 +215,17 @@ public class AttendanceExportService {
         return Math.max(0, diff - breaks);
     }
 
+    /** null の Integer を 0 として扱う補助メソッド */
     private int safeInt(Integer v) {
         return v == null ? 0 : v;
     }
 
+    /** null の文字列を空文字に変換する補助メソッド */
     private String nullSafe(String s) {
         return s == null ? "" : s;
     }
 
+    /** 分数を「○h ○○m」形式の文字列に整形する */
     private String formatMinutes(long minutes) {
         long h = minutes / 60;
         long m = minutes % 60;

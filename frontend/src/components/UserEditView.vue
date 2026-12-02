@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 社員情報編集画面（管理者専用）。
+ * 変更前（左）と変更後（右）の入力欄を並べて部分更新（PATCH）を行う。
+ */
 import { computed, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, Pencil, Save } from 'lucide-vue-next'
@@ -78,6 +82,7 @@ watch(targetUserId, () => {
   resetAfterForm()
 })
 
+/** 入力された項目のみを PATCH 送信して社員情報を更新する */
 async function handleUpdate() {
   if (!beforeUser.value || !hasAnyChange.value) return
   saving.value = true

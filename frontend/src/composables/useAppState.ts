@@ -14,6 +14,7 @@ import {
   type User,
 } from '../types/attendance'
 
+/** Date オブジェクトを API / HTML input 用の YYYY-MM-DD 文字列へ変換する */
 export function formatDate(d: Date): string {
   const y = d.getFullYear()
   const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -22,8 +23,10 @@ export function formatDate(d: Date): string {
 }
 
 const today = new Date()
+/** 当日の日付文字列（YYYY-MM-DD） */
 export const todayStr = formatDate(today)
 
+// --- アプリ全体で共有するシングルトンリアクティブ状態 ---
 const authChecked = ref(false)
 let authCheckPromise: Promise<void> | null = null
 
@@ -42,6 +45,8 @@ const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
 const pendingSelectDate = ref<string | null>(todayStr)
 
+// --- 月次サマリー集計 ---
+/** 出勤日数（欠勤・有給休暇を除く登録件数） */
 const workingDaysCount = computed(() =>
   records.value.filter(
     (r) => r.attendanceType !== '欠勤' && r.attendanceType !== '有給休暇'
@@ -64,6 +69,7 @@ const leaveDaysCount = computed(() =>
   ).length
 )
 
+/** トースト通知を表示し、一定時間後に自動で消去する */
 function showToast(msg: string, type: 'success' | 'error' = 'success') {
   toastType.value = type
   toastMessage.value = msg
@@ -74,6 +80,7 @@ function showToast(msg: string, type: 'success' | 'error' = 'success') {
   }, type === 'error' ? 4500 : 2800)
 }
 
+/** 選択中の社員・年月の勤怠データを API から再取得する */
 async function loadMonth() {
   if (selectedUserId.value === null) return
   loading.value = true
@@ -97,6 +104,7 @@ async function loadMonth() {
   }
 }
 
+/** 社員一覧を取得し、現在の選択対象社員が一覧から消えていないか補正する */
 async function loadUsers(preferredUserId?: number) {
   users.value = await fetchUsers()
   if (users.value.length === 0) {
@@ -114,10 +122,12 @@ async function loadUsers(preferredUserId?: number) {
   }
 }
 
+/** 権限グループ一覧を取得する */
 async function loadRoleGroups() {
   roleGroups.value = await fetchRoleGroups()
 }
 
+/** ログイン成功時（またはセッション復元時）に初期データを読み込む */
 async function handleLoggedIn(user: User) {
   loggedInUser.value = user
   try {
@@ -160,6 +170,10 @@ async function handleRoleGroupsUpdated() {
   await handleUsersUpdated()
 }
 
+/**
+ * 初回ページ遷移時に一度だけ `/api/auth/me` を呼び出してログイン状態を確定する。
+ * 同時呼び出し時は同じ Promise を共有して多重リクエストを防ぐ。
+ */
 async function ensureAuthChecked() {
   if (authChecked.value) return
   if (!authCheckPromise) {
@@ -211,11 +225,15 @@ function goToday() {
   }
 }
 
+// 年・月・対象社員のいずれかが変更されたら自動的に月次勤怠を再取得する
 watch([currentYear, currentMonth, selectedUserId], ([, , newUserId]) => {
   if (newUserId === null) return
   loadMonth()
 })
 
+/**
+ * アプリ全体で共有する状態と操作関数を返す Composable。
+ */
 export function useAppState() {
   return {
     authChecked,

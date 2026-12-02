@@ -4,6 +4,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.AttendanceMapper">
 
+    <!-- 共通の取得カラム定義 -->
     <sql id="SelectColumns">
         id,
         user_id,
@@ -20,6 +21,7 @@
         updated_at
     </sql>
 
+    <!-- 月次勤務表・Excel出力用：指定社員の期間内レコードを勤務日昇順で取得 -->
     <select id="findByDateRange" resultType="AttendanceRecord">
         SELECT <include refid="SelectColumns" />
         FROM attendance_records
@@ -72,6 +74,7 @@
         )
     </insert>
 
+    <!-- 楽観的ロック付き更新：id / user_id / updated_at がすべて一致した場合のみ更新し、競合を防ぐ -->
     <update id="updateWithOptimisticLock" parameterType="AttendanceRecord">
         UPDATE attendance_records
         SET

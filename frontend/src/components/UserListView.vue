@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 社員一覧画面（管理者専用）。
+ * ひらがな先頭2文字のブラインドインデックス検索とページネーション付き一覧を提供する。
+ */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ChevronLeft, ChevronRight, Pencil, Search, Trash2, UserPlus, Users, X } from 'lucide-vue-next'
@@ -39,6 +43,7 @@ const pageNumbers = computed(() => {
   return nums
 })
 
+/** 現在の検索条件・ページ番号・表示件数で社員一覧 API を呼び出す */
 async function loadPage() {
   loading.value = true
   try {

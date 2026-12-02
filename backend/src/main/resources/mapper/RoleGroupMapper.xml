@@ -4,6 +4,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper">
 
+    <!-- 権限グループ一覧画面用：ID 昇順で全件取得 -->
     <select id="findAll" resultType="RoleGroup">
         SELECT id, code, name, can_view_all, created_at
         FROM role_groups

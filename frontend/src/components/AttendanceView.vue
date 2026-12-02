@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 月次勤務表のメイン画面コンポーネント。
+ * 左側に月次勤務表一覧・サマリー KPI、右側に選択日の登録・編集・削除フォームを表示する。
+ */
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   Building2,
@@ -51,6 +55,7 @@ const {
 const saving = ref(false)
 const exporting = ref(false)
 
+/** 選択中の社員・年月の勤怠データを Excel (.xlsx) としてダウンロードする */
 async function handleExportExcel() {
   if (selectedUserId.value === null) return
   exporting.value = true
@@ -83,12 +88,14 @@ const form = reactive<AttendanceRecord>({
   updatedAt: undefined,
 })
 
+/** 指定日付文字列（YYYY-MM-DD）に日数を加算した日付文字列を返す（翌日退勤の計算用） */
 function addDays(dateStr: string, days: number): string {
   const d = new Date(`${dateStr}T00:00:00`)
   d.setDate(d.getDate() + days)
   return formatDate(d)
 }
 
+/** 取得済みレコードを勤務日（YYYY-MM-DD）キーの Map に変換して O(1) で引けるようにする */
 const recordMap = computed(() => {
   const map = new Map<string, AttendanceRecord>()
   for (const r of records.value) {
@@ -97,6 +104,7 @@ const recordMap = computed(() => {
   return map
 })
 
+// 月次データ再取得後、予約されていた日付があればフォームに反映する
 watch(
   [records, pendingSelectDate],
   ([, target]) => {
@@ -108,6 +116,7 @@ watch(
   { immediate: true }
 )
 
+// 対象社員を切り替えたときは現在選択中の日付（なければ今日）を引き継いでフォームを更新
 watch(selectedUserId, (newId, oldId) => {
   if (newId !== null && oldId !== null && newId !== oldId) {
     pendingSelectDate.value = form.workDate || todayStr
@@ -130,6 +139,7 @@ interface DayRow {
 
 const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
 
+/** 対象月の1日〜末日までの全日付行データ（未登録日も含む）を生成する */
 const monthRows = computed<DayRow[]>(() => {
   const daysInMonth = new Date(currentYear.value, currentMonth.value, 0).getDate()
   const rows: DayRow[] = []
@@ -154,6 +164,7 @@ const monthRows = computed<DayRow[]>(() => {
 const formWorkingMinutes = computed(() => calcWorkingMinutes(form))
 const isNextDayEnd = computed(() => Boolean(form.endDate && form.endDate > form.workDate))
 
+/** 指定した勤務日のデータをフォームへ読み込む（未登録日の場合は初期値をセット） */
 function selectDate(dateStr: string) {
   const existing = recordMap.value.get(dateStr)
   if (existing) {
@@ -185,6 +196,7 @@ function selectDate(dateStr: string) {
   }
 }
 
+/** フォームの勤務日入力が別月に変わった場合、表示年月も切り替えてデータ再取得後に日付を選択する */
 function onWorkDateInput(newDate: string) {
   if (!newDate) return
   const [y, m] = newDate.split('-').map(Number)
@@ -197,11 +209,13 @@ function onWorkDateInput(newDate: string) {
   }
 }
 
+/** 「翌日退勤」ボタン押下時に終了日付を勤務日の翌日／同日でトグルする */
 function toggleNextDayEnd() {
   if (!form.workDate) return
   form.endDate = isNextDayEnd.value ? form.workDate : addDays(form.workDate, 1)
 }
 
+/** クイック入力プリセット（通常出社 / 在宅勤務 / 有給休暇）をフォームに適用する */
 function applyPreset(preset: 'office' | 'remote' | 'paid') {
   if (preset === 'office') {
     form.startTime = '09:00'
@@ -230,6 +244,7 @@ function applyPreset(preset: 'office' | 'remote' | 'paid') {
   }
 }
 
+/** 勤怠フォームを保存する（楽観的ロック競合時は最新データを再取得してエラー通知） */
 async function handleSave() {
   if (!form.workDate || selectedUserId.value === null) return
   const wasUpdate = Boolean(form.id)
@@ -253,6 +268,7 @@ async function handleSave() {
   }
 }
 
+/** 表示中の勤怠レコードを削除する */
 async function handleDelete() {
   if (!form.id) return
   saving.value = true
@@ -398,9 +414,11 @@ function selectedDateLabel(dateStr: string): string {
                 @click="selectDate(row.dateStr)"
               >
                 <td class="date-cell mono">
-                  <span class="day-num">{{ String(row.day).padStart(2, '0') }}</span>
-                  <span class="weekday-pill">({{ row.weekday }})</span>
-                  <span v-if="row.isToday" class="today-dot" title="今日" />
+                  <div class="date-cell-inner">
+                    <span class="day-num">{{ String(row.day).padStart(2, '0') }}</span>
+                    <span class="weekday-pill">({{ row.weekday }})</span>
+                    <span v-if="row.isToday" class="today-dot" title="今日" />
+                  </div>
                 </td>
 
                 <td>
@@ -811,10 +829,13 @@ function selectedDateLabel(dateStr: string): string {
 }
 
 .date-cell {
-  display: flex;
+  font-weight: 600;
+}
+
+.date-cell-inner {
+  display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-weight: 600;
 }
 
 .is-sat .date-cell {

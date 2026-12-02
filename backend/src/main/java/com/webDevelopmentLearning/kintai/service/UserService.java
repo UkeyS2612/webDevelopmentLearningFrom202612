@@ -15,11 +15,16 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
+/**
+ * 社員マスタの検索・ページング取得・登録・更新・削除を行うサービス。
+ * 個人情報保護のため氏名・ふりがなは DB 上で暗号化し、検索・重複チェックには HMAC ブラインドインデックスを用いる。
+ */
 @Service
 @Transactional
 @RequiredArgsConstructor
 public class UserService {
 
+    /** ふりがな入力チェック用の正規表現（ひらがな・長音記号のみ許可） */
     private static final String HIRAGANA_PATTERN = "^[ぁ-んー]+$";
 
     private final UserMapper userMapper;
@@ -27,6 +32,9 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final CryptoHelper cryptoHelper;
 
+    /**
+     * 社員一覧を取得する。{@code prefix}（ひらがな）が指定された場合は先頭2文字の HMAC で絞り込む。
+     */
     @Transactional(readOnly = true)
     public List<User> findAll(String prefix) {
         String key = cryptoHelper.getCryptoKey();
@@ -41,6 +49,13 @@ public class UserService {
         return userMapper.findByPrefixHmac(prefixHmac, key);
     }
 
+    /**
+     * 社員一覧をページネーション付きで取得する。
+     *
+     * @param prefix 検索キーワード（ひらがな。空なら全件）
+     * @param page   ページ番号（1始まり）
+     * @param size   1ページあたり件数（1〜100 にクランプ）
+     */
     @Transactional(readOnly = true)
     public UserPageResponse findPage(String prefix, int page, int size) {
         int safeSize = Math.min(Math.max(size, 1), 100);
@@ -55,6 +70,7 @@ public class UserService {
             prefixHmac = cryptoHelper.computePrefixHmac(normalized);
         }
 
+        // 検索条件に一致する総件数から総ページ数を算出し、範囲外ページを補正
         long total = userMapper.countByPrefixHmac(prefixHmac);
         int totalPages = total == 0 ? 1 : (int) Math.ceil((double) total / safeSize);
         if (safePage > totalPages) {
@@ -68,6 +84,9 @@ public class UserService {
         return new UserPageResponse(items, total, safePage, safeSize, totalPages);
     }
 
+    /**
+     * 社員を新規登録する。パスワードは BCrypt でハッシュ化し、氏名・ふりがなは暗号化して保存する。
+     */
     public User create(UserSaveRequest req) {
         String name = trimOrNull(req.getName());
         String nameKana = normalizeHiraganaRequired(req.getNameKana());
@@ -92,6 +111,9 @@ public class UserService {
         return userMapper.findById(user.getId(), cryptoHelper.getCryptoKey());
     }
 
+    /**
+     * 社員情報を部分更新する。未入力（null/空文字）の項目は既存の値を維持する。
+     */
     public User update(Long id, UserSaveRequest req) {
         String key = cryptoHelper.getCryptoKey();
         User existing = userMapper.findById(id, key);
@@ -105,6 +127,7 @@ public class UserService {
         String rawPassword = req.getPassword() != null && !req.getPassword().isBlank() ? req.getPassword() : null;
         Long rawRoleGroupId = req.getRoleGroupId();
 
+        // 変更項目が1つも指定されていない場合はエラー
         if (rawName == null && rawNameKana == null && rawLoginId == null && rawPassword == null && rawRoleGroupId == null) {
             throw new IllegalArgumentException(ErrorMessages.NO_UPDATE_FIELDS);
         }
@@ -131,6 +154,9 @@ public class UserService {
         return userMapper.findById(id, key);
     }
 
+    /**
+     * 指定IDの社員を削除する。最後の1名または勤怠データが存在する社員は削除不可。
+     */
     public void delete(Long id) {
         if (userMapper.findById(id, cryptoHelper.getCryptoKey()) == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
@@ -144,6 +170,7 @@ public class UserService {
         userMapper.deleteById(id);
     }
 
+    /** 権限グループIDの必須・実在チェック */
     private void validateRoleGroup(Long roleGroupId) {
         if (roleGroupId == null) {
             throw new IllegalArgumentException(ErrorMessages.ROLE_GROUP_REQUIRED);

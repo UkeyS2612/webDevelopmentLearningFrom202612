@@ -18,11 +18,16 @@ import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+/**
+ * 勤怠データの取得・登録・更新・削除および Excel 出力を提供する REST コントローラ。
+ * 全エンドポイントでセッション認証および対象社員へのアクセス権チェックを行う。
+ */
 @RestController
 @RequestMapping("/api/attendances")
 @RequiredArgsConstructor
 public class AttendanceController {
 
+    /** Excel (.xlsx) ダウンロードレスポンス用の Content-Type */
     private static final MediaType EXCEL_MEDIA_TYPE = MediaType.parseMediaType(
             "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     );
@@ -34,6 +39,9 @@ public class AttendanceController {
     private final AttendanceExportService exportService;
     private final AuthService authService;
 
+    /**
+     * 指定社員・指定年月の勤怠レコード一覧を取得する。
+     */
     @GetMapping
     public List<AttendanceRecord> getMonthlyAttendances(
             @RequestParam Long userId,
@@ -45,6 +53,9 @@ public class AttendanceController {
         return fetchService.getMonthlyRecords(userId, year, month);
     }
 
+    /**
+     * 指定社員・指定年月の月次勤務表を Excel ファイルとしてダウンロード出力する。
+     */
     @GetMapping("/export")
     public ResponseEntity<byte[]> exportMonthlyAttendances(
             @RequestParam Long userId,
@@ -63,10 +74,14 @@ public class AttendanceController {
         return ResponseEntity.ok().headers(headers).body(bytes);
     }
 
+    /** 出力日時付きのエクスポートファイル名を生成する */
     static String buildExportFilename(int year, int month, LocalDateTime exportedAt) {
         return String.format("kintai_%d-%02d_%s.xlsx", year, month, exportedAt.format(EXPORT_TIMESTAMP_FORMAT));
     }
 
+    /**
+     * 勤怠レコードを新規登録する。
+     */
     @PostMapping
     public ResponseEntity<AttendanceRecord> createAttendance(
             @RequestBody AttendanceRecord record,
@@ -79,6 +94,9 @@ public class AttendanceController {
         return ResponseEntity.ok(saveService.create(record));
     }
 
+    /**
+     * 既存の勤怠レコードを更新する（楽観的ロック付き）。
+     */
     @PutMapping("/{id}")
     public ResponseEntity<AttendanceRecord> updateAttendance(
             @PathVariable Long id,
@@ -92,11 +110,15 @@ public class AttendanceController {
         return ResponseEntity.ok(saveService.update(id, record));
     }
 
+    /**
+     * 指定IDの勤怠レコードを削除する。
+     */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteAttendance(
             @PathVariable Long id,
             HttpSession session
     ) {
+        // 削除対象が存在する場合は、そのデータの所有者へのアクセス権を検証する
         AttendanceRecord existing = fetchService.getById(id);
         if (existing != null) {
             authService.assertCanAccessUser(session, existing.getUserId());

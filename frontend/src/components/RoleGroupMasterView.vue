@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 権限グループマスタ管理画面（管理者専用）。
+ * 左側の一覧からグループを選択し、右側フォームで新規作成・更新・削除を行う。
+ */
 import { computed, reactive, ref } from 'vue'
 import { Plus, Save, Shield, ShieldCheck, Trash2 } from 'lucide-vue-next'
 import {
@@ -29,6 +33,7 @@ const isProtectedCode = computed(() =>
   form.code === 'ADMIN' || form.code === 'GENERAL'
 )
 
+/** 選択した権限グループを編集フォームへ読み込む */
 function selectRoleGroup(rg: RoleGroup) {
   form.id = rg.id
   form.code = rg.code
@@ -36,6 +41,7 @@ function selectRoleGroup(rg: RoleGroup) {
   form.canViewAll = rg.canViewAll
 }
 
+/** フォームを新規作成モードへリセットする */
 function resetForm() {
   form.id = undefined
   form.code = ''
@@ -43,6 +49,7 @@ function resetForm() {
   form.canViewAll = false
 }
 
+/** 権限グループを登録または更新し、アプリ全体の権限グループ一覧を更新する */
 async function handleSave() {
   saving.value = true
   try {

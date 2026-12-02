@@ -1,3 +1,4 @@
+/** フロントエンド画面表示用の共通エラーメッセージ定数 */
 export const ERROR_MESSAGES = {
   BACKEND_UNREACHABLE:
     'バックエンドサーバーに接続できません。Spring Boot が起動しているか確認してください。',

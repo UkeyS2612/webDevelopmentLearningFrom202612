@@ -32,9 +32,14 @@ public class AttendanceSaveService {
     private final UserMapper userMapper;
     private final CryptoHelper cryptoHelper;
 
+    /**
+     * 勤怠レコードを新規登録する。
+     * 同一社員・同一勤務日のレコードが既に存在する場合は楽観的ロック競合例外を送出する。
+     */
     public AttendanceRecord create(AttendanceRecord record) {
         normalizeDefaults(record);
         validate(record);
+        // 1社員1日1件制約の事前チェック（別タブ等での重複登録を 409 Conflict で通知）
         if (attendanceMapper.findByWorkDate(record.getUserId(), record.getWorkDate()) != null) {
             throw new OptimisticLockConflictException(ErrorMessages.WORK_DATE_ALREADY_EXISTS);
         }
@@ -42,6 +47,10 @@ public class AttendanceSaveService {
         return attendanceMapper.findById(record.getId());
     }
 
+    /**
+     * 既存の勤怠レコードを楽観的ロック付きで更新する。
+     * {@code updatedAt} が DB と一致しない場合（他画面等で更新・削除済み）は 409 例外を送出する。
+     */
     public AttendanceRecord update(Long id, AttendanceRecord record) {
         if (record.getUpdatedAt() == null) {
             throw new IllegalArgumentException(ErrorMessages.OPTIMISTIC_LOCK_KEY_MISSING);
@@ -50,6 +59,7 @@ public class AttendanceSaveService {
         validate(record);
         record.setId(id);
 
+        // id / userId / updatedAt が一致する場合のみ更新（0件なら競合）
         int updatedRows = attendanceMapper.updateWithOptimisticLock(record);
         if (updatedRows == 0) {
             throw new OptimisticLockConflictException(ErrorMessages.OPTIMISTIC_LOCK_CONFLICT);
@@ -57,10 +67,16 @@ public class AttendanceSaveService {
         return attendanceMapper.findById(id);
     }
 
+    /**
+     * 指定IDの勤怠レコードを削除する。
+     */
     public void delete(Long id) {
         attendanceMapper.deleteById(id);
     }
 
+    /**
+     * 未指定の数値項目を 0 に、未指定の終了日を勤務日と同日に補完する。
+     */
     private void normalizeDefaults(AttendanceRecord record) {
         if (record.getBreakMinutes() == null) {
             record.setBreakMinutes(0);
@@ -73,10 +89,14 @@ public class AttendanceSaveService {
         }
     }
 
+    /**
+     * 勤怠レコードの必須項目・区分値・日時の整合性（日跨ぎ含む）を検証する。
+     */
     private void validate(AttendanceRecord record) {
         if (record.getUserId() == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_REQUIRED);
         }
+        // 対象社員が実在するか DB 確認
         if (userMapper.findById(record.getUserId(), cryptoHelper.getCryptoKey()) == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
         }
@@ -95,6 +115,7 @@ public class AttendanceSaveService {
         if (record.getEndDate().isBefore(record.getWorkDate())) {
             throw new IllegalArgumentException(ErrorMessages.END_DATE_BEFORE_WORK_DATE);
         }
+        // 開始日時と終了日時（日付＋時刻）を組み合わせて逆転していないか検証（翌日退勤を許可）
         if (record.getStartTime() != null && record.getEndTime() != null) {
             LocalDateTime start = LocalDateTime.of(record.getWorkDate(), record.getStartTime());
             LocalDateTime end = LocalDateTime.of(record.getEndDate(), record.getEndTime());

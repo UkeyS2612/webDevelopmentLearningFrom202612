@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * アプリ全体のレイアウトシェル（ヘッダー・サイドメニュー・トースト通知・RouterView）。
+ * ログイン画面以外の全画面で共通のナビゲーションと月次サマリーバーを提供する。
+ */
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
@@ -40,27 +44,33 @@ const {
   goToday,
 } = useAppState()
 
+/** サイドメニューの開閉状態 */
 const isSidebarOpen = ref(false)
 
+/** サイドメニューの開閉を切り替える */
 function toggleSidebar() {
   isSidebarOpen.value = !isSidebarOpen.value
 }
 
+/** サイドメニューを閉じる */
 function closeSidebar() {
   isSidebarOpen.value = false
 }
 
+/** 指定ルートへ遷移し、サイドメニューを閉じる */
 function navigateTo(name: string) {
   router.push({ name })
   closeSidebar()
 }
 
+/** ログアウトAPIを呼び出し、セッション状態をクリアしてログイン画面へ戻す */
 async function onLogout() {
   await handleLogout()
   closeSidebar()
   await router.push({ name: 'login' })
 }
 
+/** Escape キー押下でサイドメニューを閉じるキーボードショートカット */
 function handleKeydown(e: KeyboardEvent) {
   if (e.key === 'Escape' && isSidebarOpen.value) {
     closeSidebar()

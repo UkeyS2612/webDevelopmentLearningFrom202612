@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * ログイン画面コンポーネント。
+ * 認証成功後は初期データ（社員一覧・権限グループ）を読み込んで勤務表画面へ遷移する。
+ */
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { Clock, KeyRound, LogIn, User as UserIcon } from 'lucide-vue-next'
@@ -14,6 +18,7 @@ const password = ref('')
 const submitting = ref(false)
 const errorMessage = ref<string | null>(null)
 
+/** ログインフォーム送信時の認証処理 */
 async function handleSubmit() {
   errorMessage.value = null
   submitting.value = true

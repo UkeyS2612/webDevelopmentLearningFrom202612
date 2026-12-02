@@ -4,6 +4,7 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.webDevelopmentLearning.kintai.mapper.UserMapper">
 
+    <!-- 共通の取得カラム定義（氏名・ふりがなは pgp_sym_decrypt で復号し、権限グループ情報も結合） -->
     <sql id="SelectColumns">
         u.id,
         pgp_sym_decrypt(u.name_encrypted, #{cryptoKey}) AS name,
@@ -37,6 +38,7 @@
         ORDER BY u.id ASC
     </select>
 
+    <!-- 社員検索・一覧表示用：prefixHmac が指定された場合は先頭2文字のブラインドインデックスで絞り込む -->
     <select id="findPage" resultType="User">
         SELECT <include refid="SelectColumns" />
         <include refid="FromWithRole" />
@@ -98,6 +100,7 @@
         )
     </insert>
 
+    <!-- 更新：passwordHash が null でない場合のみパスワード列を書き換える -->
     <update id="update">
         UPDATE users
         SET

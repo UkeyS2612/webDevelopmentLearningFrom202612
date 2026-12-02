@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 社員削除確認画面（管理者専用）。
+ * 対象社員のプレビューを表示し、削除実行後は社員一覧画面へ戻る。
+ */
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowLeft, Trash2 } from 'lucide-vue-next'
@@ -42,6 +46,7 @@ const targetUser = computed<User | null>(
   () => users.value.find((u) => u.id === targetUserId.value) ?? null
 )
 
+/** 選択中の社員を削除し、一覧キャッシュを更新してユーザー一覧へ遷移する */
 async function handleDelete() {
   if (!targetUser.value) return
   deleting.value = true

@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * 社員新規登録画面（管理者専用）。
+ * 入力フォームから社員を作成し、グローバル社員一覧を再取得する。
+ */
 import { reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Save, UserPlus } from 'lucide-vue-next'
@@ -40,6 +44,7 @@ function resetForm() {
   form.roleGroupId = defaultRoleGroupId()
 }
 
+/** 社員登録APIを呼び出し、成功後に一覧キャッシュを更新してフォームを初期化する */
 async function handleCreate() {
   saving.value = true
   try {

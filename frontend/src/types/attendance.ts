@@ -83,7 +83,7 @@ export const ATTENDANCE_TYPES: AttendanceType[] = [
 export const WORK_LOCATION_TYPES: WorkLocationType[] = ['出社', '在宅', '外出']
 
 /**
- * Normalizes "HH:mm:ss" from Spring Boot LocalTime to "HH:mm" for HTML time inputs.
+ * Spring Boot の LocalTime（"HH:mm:ss"）を HTML time input 用の "HH:mm" 形式に正規化する。
  */
 export function normalizeTime(time: string | null | undefined): string {
   if (!time) return ''
@@ -91,8 +91,8 @@ export function normalizeTime(time: string | null | undefined): string {
 }
 
 /**
- * Calculates actual working minutes from workDate, startTime, endDate, endTime, and breaks.
- * Returns null if startTime or endTime is missing.
+ * 勤務日・開始時刻・終了日付・終了時刻・休憩時間から実働時間（分）を算出する。
+ * 開始時刻または終了時刻が未入力の場合は null を返す。
  */
 export function calcWorkingMinutes(record: {
   workDate: string
@@ -115,6 +115,7 @@ export function calcWorkingMinutes(record: {
   return Math.max(0, diffMinutes - totalBreak)
 }
 
+/** 分数を「○h ○○m」形式の文字列に整形する（null の場合は「—」） */
 export function formatMinutesAsHours(minutes: number | null): string {
   if (minutes === null) return '—'
   const h = Math.floor(minutes / 60)

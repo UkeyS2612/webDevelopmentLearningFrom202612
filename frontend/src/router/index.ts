@@ -9,6 +9,9 @@ import UserEditView from '../components/UserEditView.vue'
 import UserListView from '../components/UserListView.vue'
 import { useAppState } from '../composables/useAppState'
 
+/**
+ * アプリケーションの画面ルーティング定義と認証・権限ガード。
+ */
 const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -61,6 +64,7 @@ const router = createRouter({
   ],
 })
 
+// 画面遷移前のグローバルガード：セッション確認後に未ログイン・権限不足のリダイレクトを判定
 router.beforeEach(async (to) => {
   const { ensureAuthChecked, loggedInUser, canViewAll } = useAppState()
   await ensureAuthChecked()
@@ -77,6 +81,7 @@ router.beforeEach(async (to) => {
   return true
 })
 
+// API 通信で 401（セッション切れ）を検知した際は状態をクリアしてログイン画面へ強制遷移
 setUnauthorizedHandler(() => {
   const { clearSessionState } = useAppState()
   clearSessionState()
