@@ -108,3 +108,29 @@
 | **`doAnswer` / `argThat`** | `UserServiceTest`, `RoleGroupServiceTest`, `AttendanceSaveServiceTest` | DB 採番をシミュレートしつつ、実際に Mapper へ渡されたオブジェクトの中身（ハッシュ値や保護フィールド）を厳密に検証できる。 |
 | **時刻引数の外出し** | `AttendanceControllerTest` | `now()` を外から渡せる設計にすることで、モックライブラリなしで決定的なテストが書ける。 |
 | **`@WebMvcTest` + `@MockitoBean`** | `WebAuthAndExceptionTest` | DB を起動せずに HTTP リクエスト〜インターセプター〜例外ハンドラの統合動作を高速検証できる。 |
+
+---
+
+## 4. フロントエンド自動テスト（`Vitest`）
+
+フロントエンドは `npm test`（`vitest run`）により、Node.js 上で約 200ms で自動テストを実行できます。
+
+### 4.1 `attendance.test.ts`（時刻正規化・実働時間計算・表示整形）
+- **対象ファイル**: `frontend/src/types/__tests__/attendance.test.ts`（7テスト）
+- **検証内容**:
+  - `normalizeTime`: `"09:00:00"` → `"09:00"`、`null` / `undefined` → `""`
+  - `calcWorkingMinutes`: 通常勤務（`480` 分）、翌日退勤＋深夜休憩（`360` 分）、休憩超過時の `0` 分クランプ、時刻未入力時の `null`
+  - `formatMinutesAsHours`: `480` → `"8h 00m"`、`65` → `"1h 05m"`、`null` → `"—"`
+- **なぜこのコードか・効率的な点**:
+  - Vue コンポーネントから純粋関数として `types/attendance.ts` に切り出してあるため、DOM（`jsdom` 等）や Vue のマウントなしで超高速にテストできます。
+
+### 4.2 `attendanceApi.test.ts`（API クライアント・リクエスト整形・共通エラー検知）
+- **対象ファイル**: `frontend/src/api/__tests__/attendanceApi.test.ts`（5テスト）
+- **検証内容**:
+  - `saveAttendance`（新規）: `POST /api/attendances` で送信され、ボディに `id` / `updatedAt` が含まれないこと（`AttendanceCreatePayload` 準拠）。
+  - `saveAttendance`（更新）: `PUT /api/attendances/{id}` で送信され、`updatedAt` が含まれること（`AttendanceUpdatePayload` 準拠）。
+  - `deleteAttendance`: `409 Conflict` 受信時に `OptimisticLockError` をスローすること。
+  - `fetchUsers`: Vite プロキシ未接続時（非 JSON 500）に `ERROR_MESSAGES.BACKEND_UNREACHABLE` をスローし、認証API以外の `401` で `onUnauthorized` ハンドラが呼ばれること。
+- **なぜこのコードか・効率的な点**:
+  - `vi.stubGlobal('fetch', ...)` でブラウザの `fetch` API をモックすることで、バックエンドサーバーを起動せずにリクエスト JSON の構造やエラー変換ロジックを確実に検証できます。
+
