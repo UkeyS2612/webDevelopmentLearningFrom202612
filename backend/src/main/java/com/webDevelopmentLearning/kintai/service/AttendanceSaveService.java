@@ -10,7 +10,10 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.YearMonth;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -33,10 +36,10 @@ public class AttendanceSaveService {
     private final CryptoHelper cryptoHelper;
 
     /**
-     * 勤怠レコードを新規登録する。
+     * 勤怠レコードを新規登録し、登録後の対象月の勤怠一覧を返す。
      * 同一社員・同一勤務日のレコードが既に存在する場合は楽観的ロック競合例外を送出する。
      */
-    public AttendanceRecord create(AttendanceRecord record) {
+    public List<AttendanceRecord> create(AttendanceRecord record) {
         normalizeDefaults(record);
         validate(record);
         // 1社員1日1件制約の事前チェック（別タブ等での重複登録を 409 Conflict で通知）
@@ -44,14 +47,14 @@ public class AttendanceSaveService {
             throw new OptimisticLockConflictException(ErrorMessages.WORK_DATE_ALREADY_EXISTS);
         }
         attendanceMapper.insert(record);
-        return attendanceMapper.findById(record.getId());
+        return findMonthlyRecords(record.getUserId(), record.getWorkDate());
     }
 
     /**
-     * 既存の勤怠レコードを楽観的ロック付きで更新する。
+     * 既存の勤怠レコードを楽観的ロック付きで更新し、更新後の対象月の勤怠一覧を返す。
      * {@code updatedAt} が DB と一致しない場合（他画面等で更新・削除済み）は 409 例外を送出する。
      */
-    public AttendanceRecord update(Long id, AttendanceRecord record) {
+    public List<AttendanceRecord> update(Long id, AttendanceRecord record) {
         if (record.getUpdatedAt() == null) {
             throw new IllegalArgumentException(ErrorMessages.OPTIMISTIC_LOCK_KEY_MISSING);
         }
@@ -64,14 +67,28 @@ public class AttendanceSaveService {
         if (updatedRows == 0) {
             throw new OptimisticLockConflictException(ErrorMessages.OPTIMISTIC_LOCK_CONFLICT);
         }
-        return attendanceMapper.findById(id);
+        return findMonthlyRecords(record.getUserId(), record.getWorkDate());
     }
 
     /**
-     * 指定IDの勤怠レコードを削除する。
+     * 指定IDの勤怠レコードを削除し、削除後の対象月の勤怠一覧を返す。
+     * 既に削除済みでレコードが存在しない場合は楽観的ロック競合例外（409）を送出する。
      */
-    public void delete(Long id) {
+    public List<AttendanceRecord> delete(Long id) {
+        AttendanceRecord existing = attendanceMapper.findById(id);
+        if (existing == null) {
+            throw new OptimisticLockConflictException(ErrorMessages.OPTIMISTIC_LOCK_CONFLICT);
+        }
         attendanceMapper.deleteById(id);
+        return findMonthlyRecords(existing.getUserId(), existing.getWorkDate());
+    }
+
+    /**
+     * 保存・削除後に画面へ返却する対象月の勤怠一覧を DB から取得する（サービス間通信を避け DAO を直接利用）。
+     */
+    private List<AttendanceRecord> findMonthlyRecords(Long userId, LocalDate workDate) {
+        YearMonth ym = YearMonth.from(workDate);
+        return attendanceMapper.findByDateRange(userId, ym.atDay(1), ym.atEndOfMonth());
     }
 
     /**

@@ -82,10 +82,10 @@ public class AttendanceController {
     }
 
     /**
-     * 勤怠レコードを新規登録する。
+     * 勤怠レコードを新規登録し、登録後の対象月の勤怠一覧を返す。
      */
     @PostMapping
-    public ResponseEntity<AttendanceRecord> createAttendance(
+    public ResponseEntity<List<AttendanceRecord>> createAttendance(
             @RequestBody AttendanceRecord record,
             HttpSession session
     ) {
@@ -97,10 +97,10 @@ public class AttendanceController {
     }
 
     /**
-     * 既存の勤怠レコードを更新する（楽観的ロック付き）。
+     * 既存の勤怠レコードを更新し、更新後の対象月の勤怠一覧を返す（楽観的ロック付き）。
      */
     @PutMapping("/{id}")
-    public ResponseEntity<AttendanceRecord> updateAttendance(
+    public ResponseEntity<List<AttendanceRecord>> updateAttendance(
             @PathVariable Long id,
             @RequestBody AttendanceRecord record,
             HttpSession session
@@ -113,10 +113,10 @@ public class AttendanceController {
     }
 
     /**
-     * 指定IDの勤怠レコードを削除する。
+     * 指定IDの勤怠レコードを削除し、削除後の対象月の勤怠一覧を返す。
      */
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteAttendance(
+    public ResponseEntity<List<AttendanceRecord>> deleteAttendance(
             @PathVariable Long id,
             HttpSession session
     ) {
@@ -127,7 +127,6 @@ public class AttendanceController {
         } else {
             authService.requireSessionUser(session);
         }
-        saveService.delete(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(saveService.delete(id));
     }
 }

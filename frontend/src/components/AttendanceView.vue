@@ -47,7 +47,6 @@ const {
   remoteDaysCount,
   leaveDaysCount,
   showToast,
-  loadMonth,
   withLoading,
 } = useAppState()
 
@@ -238,28 +237,30 @@ function applyPreset(preset: 'office' | 'remote' | 'paid') {
   }
 }
 
-/** 勤怠フォームを保存する（楽観的ロック競合時はグローバルエラーハンドラで最新データを再取得） */
+/** 勤怠フォームを保存し、返却された最新月次一覧で画面を即座に更新する（1往復で完結） */
 async function handleSave() {
   if (!form.workDate || selectedUserId.value === null) return
   const wasUpdate = Boolean(form.id)
-  pendingSelectDate.value = form.workDate
+  const targetDate = form.workDate
+  pendingSelectDate.value = targetDate
   await withLoading(saving, async () => {
-    const saved = await saveAttendance({ ...form, userId: selectedUserId.value! })
+    records.value = await saveAttendance({ ...form, userId: selectedUserId.value! })
     apiConnected.value = true
-    await loadMonth()
-    selectDate(saved.workDate)
-    showToast(`${form.workDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`)
+    pendingSelectDate.value = null
+    selectDate(targetDate)
+    showToast(`${targetDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`)
   })
 }
 
-/** 表示中の勤怠レコードを削除する */
+/** 表示中の勤怠レコードを削除し、返却された最新月次一覧で画面を即座に更新する（1往復で完結） */
 async function handleDelete() {
   if (!form.id) return
+  const targetDate = form.workDate
+  pendingSelectDate.value = targetDate
   await withLoading(saving, async () => {
-    await deleteAttendance(form.id!)
+    records.value = await deleteAttendance(form.id!)
     apiConnected.value = true
-    const targetDate = form.workDate
-    await loadMonth()
+    pendingSelectDate.value = null
     selectDate(targetDate)
     showToast(`${targetDate} の勤怠を削除しました`)
   })

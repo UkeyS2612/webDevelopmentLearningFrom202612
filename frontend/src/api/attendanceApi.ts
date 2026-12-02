@@ -218,9 +218,10 @@ export async function fetchMonthlyAttendances(
 }
 
 /**
- * データが既に存在すれば更新 (PUT)、なければ登録 (POST) を行う
+ * データが既に存在すれば更新 (PUT)、なければ登録 (POST) を行い、
+ * 処理後の対象月の勤怠一覧を返す。
  */
-export async function saveAttendance(record: AttendanceRecord): Promise<AttendanceRecord> {
+export async function saveAttendance(record: AttendanceRecord): Promise<AttendanceRecord[]> {
   const payload: AttendanceRecord = {
     ...record,
     startTime: record.startTime || null,
@@ -251,14 +252,24 @@ export async function saveAttendance(record: AttendanceRecord): Promise<Attendan
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.SAVE_FAILED))
   }
 
-  return (await res.json()) as AttendanceRecord
+  return (await res.json()) as AttendanceRecord[]
 }
 
-export async function deleteAttendance(id: number): Promise<void> {
+/**
+ * 指定IDの勤怠データを削除し、削除後の対象月の勤怠一覧を返す。
+ * 既に別操作で削除済みの場合は OptimisticLockError をスローする。
+ */
+export async function deleteAttendance(id: number): Promise<AttendanceRecord[]> {
   const res = await requestApi(`/api/attendances/${id}`, { method: 'DELETE' })
+  if (res.status === 409) {
+    throw new OptimisticLockError(
+      await parseErrorMessage(res, ERROR_MESSAGES.OPTIMISTIC_LOCK_CONFLICT)
+    )
+  }
   if (!res.ok) {
     throw new Error(await parseErrorMessage(res, ERROR_MESSAGES.DELETE_FAILED))
   }
+  return (await res.json()) as AttendanceRecord[]
 }
 
 function formatExportTimestamp(date: Date): string {

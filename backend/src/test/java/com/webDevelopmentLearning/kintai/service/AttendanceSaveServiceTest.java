@@ -17,6 +17,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -59,11 +60,12 @@ class AttendanceSaveServiceTest {
             r.setId(1L);
             return 1;
         }).when(attendanceMapper).insert(any(AttendanceRecord.class));
-        when(attendanceMapper.findById(1L)).thenReturn(validRecord);
+        when(attendanceMapper.findByDateRange(1L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(validRecord));
 
-        AttendanceRecord result = service.create(validRecord);
+        List<AttendanceRecord> result = service.create(validRecord);
 
-        assertNotNull(result);
+        assertEquals(1, result.size());
         assertEquals(0, validRecord.getBreakMinutes());
         assertEquals(0, validRecord.getLateNightBreakMinutes());
         assertEquals(validRecord.getWorkDate(), validRecord.getEndDate());
@@ -94,7 +96,8 @@ class AttendanceSaveServiceTest {
 
         when(attendanceMapper.findByWorkDate(1L, validRecord.getWorkDate())).thenReturn(null);
         when(attendanceMapper.insert(any())).thenReturn(1);
-        when(attendanceMapper.findById(any())).thenReturn(validRecord);
+        when(attendanceMapper.findByDateRange(1L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(validRecord));
 
         assertDoesNotThrow(() -> service.create(validRecord));
     }
@@ -114,5 +117,25 @@ class AttendanceSaveServiceTest {
         when(attendanceMapper.updateWithOptimisticLock(any())).thenReturn(0);
 
         assertThrows(OptimisticLockConflictException.class, () -> service.update(1L, validRecord));
+    }
+
+    @Test
+    void delete_deletesAndReturnsMonthlyRecords() {
+        when(attendanceMapper.findById(1L)).thenReturn(validRecord);
+        when(attendanceMapper.findByDateRange(1L, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of());
+
+        List<AttendanceRecord> result = service.delete(1L);
+
+        assertTrue(result.isEmpty());
+        verify(attendanceMapper).deleteById(1L);
+    }
+
+    @Test
+    void delete_throwsConflictWhenAlreadyDeleted() {
+        when(attendanceMapper.findById(1L)).thenReturn(null);
+
+        assertThrows(OptimisticLockConflictException.class, () -> service.delete(1L));
+        verify(attendanceMapper, never()).deleteById(any());
     }
 }
