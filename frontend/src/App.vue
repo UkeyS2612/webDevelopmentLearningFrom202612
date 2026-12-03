@@ -1,19 +1,16 @@
 <script setup lang="ts">
 /**
  * アプリ全体のレイアウトシェル（ヘッダー・サイドメニュー・トースト通知・RouterView）。
- * ログイン画面以外の全画面で共通のナビゲーションと月次サマリーバーを提供する。
+ * ログイン画面以外の全画面で共通のナビゲーションと認証状態を提供する。
  */
 import { onMounted, onUnmounted, ref } from 'vue'
 import { RouterView, useRoute, useRouter } from 'vue-router'
 import {
   Calendar,
   CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
   Clock,
   LogOut,
   Menu,
-  User as UserIcon,
   UserPlus,
   Users,
   Wifi,
@@ -21,7 +18,6 @@ import {
   X,
 } from 'lucide-vue-next'
 import { useAppState } from './composables/useAppState'
-import { formatMinutesAsHours } from './types/attendance'
 
 const route = useRoute()
 const router = useRouter()
@@ -29,19 +25,10 @@ const router = useRouter()
 const {
   loggedInUser,
   canViewAll,
-  currentYear,
-  currentMonth,
-  users,
-  selectedUserId,
   apiConnected,
   toastMessage,
   toastType,
-  workingDaysCount,
-  totalWorkingMinutes,
   handleLogout,
-  prevMonth,
-  nextMonth,
-  goToday,
 } = useAppState()
 
 /** サイドメニューの開閉状態 */
@@ -133,24 +120,6 @@ onUnmounted(() => {
               <Calendar :size="16" />
               <span>月次勤務表</span>
             </button>
-            <button
-              class="drawer-nav-item"
-              type="button"
-              @click="() => { goToday(); navigateTo('attendance') }"
-            >
-              <Clock :size="16" />
-              <span>今月・今日へ移動</span>
-            </button>
-            <div class="drawer-month-actions">
-              <button class="drawer-mini-btn" type="button" @click="prevMonth">
-                <ChevronLeft :size="15" />
-                <span>前月</span>
-              </button>
-              <button class="drawer-mini-btn" type="button" @click="nextMonth">
-                <span>翌月</span>
-                <ChevronRight :size="15" />
-              </button>
-            </div>
           </div>
 
           <div v-if="canViewAll" class="drawer-section">
@@ -184,14 +153,6 @@ onUnmounted(() => {
             <div class="drawer-summary-row">
               <span>ログイン中</span>
               <strong>{{ loggedInUser.name }}（{{ loggedInUser.roleGroupName }}）</strong>
-            </div>
-            <div class="drawer-summary-row">
-              <span>表示中の出勤日数</span>
-              <strong class="mono">{{ workingDaysCount }} 日</strong>
-            </div>
-            <div class="drawer-summary-row">
-              <span>総実働時間</span>
-              <strong class="mono">{{ formatMinutesAsHours(totalWorkingMinutes) }}</strong>
             </div>
             <div
               class="drawer-status"
@@ -254,41 +215,6 @@ onUnmounted(() => {
           <WifiOff v-else :size="14" />
           <span>{{ apiConnected ? 'API接続中' : 'API未接続' }}</span>
         </div>
-
-        <template v-if="route.name === 'attendance'">
-          <div class="month-switcher">
-            <button class="icon-btn" type="button" @click="prevMonth" aria-label="前月">
-              <ChevronLeft :size="18" />
-            </button>
-            <span class="month-label mono">{{ currentYear }}年 {{ String(currentMonth).padStart(2, '0') }}月</span>
-            <button class="icon-btn" type="button" @click="nextMonth" aria-label="翌月">
-              <ChevronRight :size="18" />
-            </button>
-          </div>
-
-          <button class="today-btn" type="button" @click="goToday">
-            <Calendar :size="15" />
-            <span>今日</span>
-          </button>
-
-          <div v-if="canViewAll" class="user-switcher">
-            <UserIcon :size="15" class="user-switcher-icon" />
-            <select
-              v-model="selectedUserId"
-              class="user-select"
-              aria-label="ユーザー切り替え"
-              :disabled="users.length === 0"
-            >
-              <option v-for="u in users" :key="u.id" :value="u.id">
-                {{ u.name }}
-              </option>
-            </select>
-          </div>
-          <div v-else class="user-readonly-pill" title="一般権限のため本人のみ表示">
-            <UserIcon :size="15" class="user-switcher-icon" />
-            <span>{{ loggedInUser.name }}</span>
-          </div>
-        </template>
 
         <button class="today-btn" type="button" @click="onLogout" title="ログアウト">
           <LogOut :size="15" />

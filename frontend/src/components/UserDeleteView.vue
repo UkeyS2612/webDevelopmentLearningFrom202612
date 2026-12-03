@@ -3,23 +3,28 @@
  * 社員削除確認画面（管理者専用）。
  * 対象社員のプレビューを表示し、削除実行後は社員一覧画面へ戻る。
  */
-import { computed, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { AlertTriangle, ArrowLeft, Trash2 } from 'lucide-vue-next'
-import { deleteUser } from '../api/attendanceApi'
+import { deleteUser, fetchUsers } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
 import type { User } from '../types/attendance'
 
 const route = useRoute()
 const router = useRouter()
-const { users, handleUsersUpdated, showToast, withLoading } = useAppState()
+const { showToast, withLoading } = useAppState()
 
+const users = ref<User[]>([])
 const deleting = ref(false)
 const routeId = computed(() => {
   const n = Number(route.params.id)
   return Number.isFinite(n) && n > 0 ? n : null
 })
-const targetUserId = ref<number | null>(routeId.value ?? users.value[0]?.id ?? null)
+const targetUserId = ref<number | null>(routeId.value)
+
+onMounted(async () => {
+  users.value = await fetchUsers()
+})
 
 watch(routeId, (val) => {
   if (val) {
@@ -45,14 +50,13 @@ const targetUser = computed<User | null>(
   () => users.value.find((u) => u.id === targetUserId.value) ?? null
 )
 
-/** 選択中の社員を削除し、一覧キャッシュを更新してユーザー一覧へ遷移する */
+/** 選択中の社員を削除し、ユーザー一覧へ遷移する */
 async function handleDelete() {
   if (!targetUser.value) return
   await withLoading(deleting, async () => {
     const name = targetUser.value!.name
     await deleteUser(targetUser.value!.id)
     showToast(`${name} を削除しました`, 'success')
-    await handleUsersUpdated()
     await router.push({ name: 'user-list' })
   })
 }

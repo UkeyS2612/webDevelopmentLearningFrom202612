@@ -7,6 +7,8 @@ import { computed, onMounted, reactive, ref, watch } from 'vue'
 import {
   Building2,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   FileSpreadsheet,
   Home,
@@ -16,12 +18,17 @@ import {
   Save,
   Sparkles,
   Trash2,
+  User as UserIcon,
 } from 'lucide-vue-next'
 import {
+  OptimisticLockError,
   deleteAttendance,
   downloadAttendanceExcel,
+  fetchMonthlyAttendances,
+  fetchUsers,
   saveAttendance,
 } from '../api/attendanceApi'
+import { ERROR_MESSAGES } from '../constants/errorMessages'
 import { formatDate, todayStr, useAppState } from '../composables/useAppState'
 import {
   ATTENDANCE_TYPES,
@@ -32,24 +39,127 @@ import {
   type AttendanceFormState,
   type AttendanceRecord,
   type AttendanceType,
+  type User,
   type WorkLocationType,
 } from '../types/attendance'
 
+// --- 認証・共通UIのみグローバル状態から取得 ---
 const {
-  currentYear,
-  currentMonth,
-  selectedUserId,
-  records,
-  loading,
+  loggedInUser,
+  canViewAll,
   apiConnected,
-  pendingSelectDate,
-  workingDaysCount,
-  totalWorkingMinutes,
-  remoteDaysCount,
-  leaveDaysCount,
   showToast,
   withLoading,
 } = useAppState()
+
+// --- 勤怠画面ローカル状態 ---
+const today = new Date()
+const currentYear = ref(today.getFullYear())
+const currentMonth = ref(today.getMonth() + 1)
+const users = ref<User[]>([])
+const selectedUserId = ref<number | null>(loggedInUser.value?.id ?? null)
+const records = ref<AttendanceRecord[]>([])
+const loading = ref(false)
+const pendingSelectDate = ref<string | null>(todayStr)
+
+// --- 月次サマリー集計（ローカル） ---
+const workingDaysCount = computed(() =>
+  records.value.filter(
+    (r) => r.attendanceType !== '欠勤' && r.attendanceType !== '有給休暇'
+  ).length
+)
+
+const totalWorkingMinutes = computed(() =>
+  records.value.reduce((sum, r) => sum + (calcWorkingMinutes(r) ?? 0), 0)
+)
+
+const remoteDaysCount = computed(() =>
+  records.value.filter(
+    (r) => r.workLocationType === '在宅' && r.attendanceType !== '有給休暇'
+  ).length
+)
+
+const leaveDaysCount = computed(() =>
+  records.value.filter((r) =>
+    ['有給休暇', '午前半休', '午後半休'].includes(r.attendanceType)
+  ).length
+)
+
+/** API 取得時の接続状態更新とエラー通知を共通化する */
+async function fetchWithApiStatus(
+  fn: () => Promise<void>,
+  fallbackMessage: string,
+  onError?: () => void
+) {
+  try {
+    await fn()
+    apiConnected.value = true
+  } catch (err) {
+    apiConnected.value = false
+    onError?.()
+    showToast(err instanceof Error ? err.message : fallbackMessage, 'error')
+  }
+}
+
+/** 選択中の社員・年月の勤怠データを API から再取得する */
+async function loadMonth() {
+  if (selectedUserId.value === null) return
+  const userId = selectedUserId.value
+  await withLoading(loading, () =>
+    fetchWithApiStatus(
+      async () => {
+        records.value = await fetchMonthlyAttendances(
+          userId,
+          currentYear.value,
+          currentMonth.value
+        )
+      },
+      ERROR_MESSAGES.FETCH_ATTENDANCES_FAILED,
+      () => {
+        records.value = []
+        pendingSelectDate.value = null
+      }
+    )
+  )
+}
+
+function prevMonth() {
+  if (currentMonth.value === 1) {
+    currentYear.value -= 1
+    currentMonth.value = 12
+  } else {
+    currentMonth.value -= 1
+  }
+}
+
+function nextMonth() {
+  if (currentMonth.value === 12) {
+    currentYear.value += 1
+    currentMonth.value = 1
+  } else {
+    currentMonth.value += 1
+  }
+}
+
+function goToday() {
+  const targetYear = today.getFullYear()
+  const targetMonth = today.getMonth() + 1
+  pendingSelectDate.value = todayStr
+  if (currentYear.value !== targetYear || currentMonth.value !== targetMonth) {
+    currentYear.value = targetYear
+    currentMonth.value = targetMonth
+  }
+}
+
+// 年・月・対象社員のいずれかが変更されたら自動的に月次勤怠を再取得する
+watch(
+  [currentYear, currentMonth, selectedUserId],
+  ([, , newUserId]) => {
+    if (newUserId === null) return
+    void loadMonth()
+  },
+  { immediate: true }
+)
 
 const saving = ref(false)
 const exporting = ref(false)
@@ -117,8 +227,18 @@ watch(selectedUserId, (newId, oldId) => {
   }
 })
 
-onMounted(() => {
+onMounted(async () => {
   selectDate(form.workDate || todayStr)
+  if (!canViewAll.value) return
+  await fetchWithApiStatus(async () => {
+    users.value = await fetchUsers()
+    if (
+      users.value.length > 0 &&
+      (!selectedUserId.value || !users.value.some((u) => u.id === selectedUserId.value))
+    ) {
+      selectedUserId.value = users.value[0].id
+    }
+  }, ERROR_MESSAGES.FETCH_USERS_FAILED)
 })
 
 interface DayRow {
@@ -252,33 +372,52 @@ function applyPreset(preset: 'office' | 'remote' | 'paid') {
   }
 }
 
+/** 保存・削除の共通処理（ローディング制御・409競合時の再取得・フォーム反映） */
+async function runAttendanceMutation(
+  targetDate: string,
+  fn: () => Promise<AttendanceRecord[]>,
+  successMessage: string
+) {
+  pendingSelectDate.value = targetDate
+  await withLoading(saving, async () => {
+    try {
+      records.value = await fn()
+      apiConnected.value = true
+      pendingSelectDate.value = null
+      selectDate(targetDate)
+      showToast(successMessage)
+    } catch (err) {
+      if (err instanceof OptimisticLockError) {
+        showToast(err.message, 'error')
+        void loadMonth()
+        return
+      }
+      throw err
+    }
+  })
+}
+
 /** 勤怠フォームを保存し、返却された最新月次一覧で画面を即座に更新する（1往復で完結） */
 async function handleSave() {
   if (!form.workDate || selectedUserId.value === null) return
   const wasUpdate = Boolean(form.id)
   const targetDate = form.workDate
-  pendingSelectDate.value = targetDate
-  await withLoading(saving, async () => {
-    records.value = await saveAttendance({ ...form, userId: selectedUserId.value! })
-    apiConnected.value = true
-    pendingSelectDate.value = null
-    selectDate(targetDate)
-    showToast(`${targetDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`)
-  })
+  await runAttendanceMutation(
+    targetDate,
+    () => saveAttendance({ ...form, userId: selectedUserId.value! }),
+    `${targetDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`
+  )
 }
 
 /** 表示中の勤怠レコードを削除し、返却された最新月次一覧で画面を即座に更新する（1往復で完結） */
 async function handleDelete() {
   if (!form.id) return
   const targetDate = form.workDate
-  pendingSelectDate.value = targetDate
-  await withLoading(saving, async () => {
-    records.value = await deleteAttendance(form.id!)
-    apiConnected.value = true
-    pendingSelectDate.value = null
-    selectDate(targetDate)
-    showToast(`${targetDate} の勤怠を削除しました`)
-  })
+  await runAttendanceMutation(
+    targetDate,
+    () => deleteAttendance(form.id!),
+    `${targetDate} の勤怠を削除しました`
+  )
 }
 
 function attendanceBadgeClass(type: AttendanceType): string {
@@ -317,6 +456,42 @@ function selectedDateLabel(dateStr: string): string {
 
 <template>
   <div>
+    <!-- Month & User Switcher Toolbar -->
+    <section class="attendance-toolbar">
+      <div class="month-switcher">
+        <button class="icon-btn" type="button" @click="prevMonth" aria-label="前月">
+          <ChevronLeft :size="18" />
+        </button>
+        <span class="month-label mono">{{ currentYear }}年 {{ String(currentMonth).padStart(2, '0') }}月</span>
+        <button class="icon-btn" type="button" @click="nextMonth" aria-label="翌月">
+          <ChevronRight :size="18" />
+        </button>
+      </div>
+
+      <button class="today-btn" type="button" @click="goToday">
+        <Calendar :size="15" />
+        <span>今日</span>
+      </button>
+
+      <div v-if="canViewAll" class="user-switcher">
+        <UserIcon :size="15" class="user-switcher-icon" />
+        <select
+          v-model="selectedUserId"
+          class="user-select"
+          aria-label="ユーザー切り替え"
+          :disabled="users.length === 0"
+        >
+          <option v-for="u in users" :key="u.id" :value="u.id">
+            {{ u.name }}
+          </option>
+        </select>
+      </div>
+      <div v-else-if="loggedInUser" class="user-readonly-pill" title="一般権限のため本人のみ表示">
+        <UserIcon :size="15" class="user-switcher-icon" />
+        <span>{{ loggedInUser.name }}</span>
+      </div>
+    </section>
+
     <!-- KPI Cards -->
     <section class="kpi-grid">
       <div class="kpi-card">
@@ -633,6 +808,118 @@ function selectedDateLabel(dateStr: string): string {
 </template>
 
 <style scoped>
+/* Toolbar */
+.attendance-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.month-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 4px 6px;
+  box-shadow: var(--shadow-sm);
+}
+
+.month-label {
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0 8px;
+}
+
+.icon-btn {
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+
+.icon-btn:hover {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.today-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: all 0.15s;
+}
+
+.today-btn:hover {
+  border-color: var(--border-strong);
+  color: var(--accent);
+}
+
+.user-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-solid);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s;
+}
+
+.user-switcher:focus-within {
+  border-color: var(--accent);
+}
+
+.user-switcher-icon {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.user-select {
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  outline: none;
+  padding-right: 4px;
+}
+
+.user-readonly-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 /* KPI Grid */
 .kpi-grid {
   display: grid;

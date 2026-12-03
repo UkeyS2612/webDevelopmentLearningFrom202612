@@ -3,23 +3,34 @@
  * 社員情報編集画面（管理者専用）。
  * 変更前（左）と変更後（右）の入力欄を並べて部分更新（PATCH）を行う。
  */
-import { computed, reactive, ref, watch } from 'vue'
+import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ArrowLeft, ArrowRight, Pencil, Save } from 'lucide-vue-next'
-import { updateUser } from '../api/attendanceApi'
+import { fetchRoleGroups, fetchUsers, updateUser } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
-import type { User } from '../types/attendance'
+import type { RoleGroup, User } from '../types/attendance'
 
 const route = useRoute()
 const router = useRouter()
-const { users, roleGroups, handleUsersUpdated, showToast, withLoading } = useAppState()
+const { loggedInUser, refreshCurrentUser, showToast, withLoading } = useAppState()
 
+const users = ref<User[]>([])
+const roleGroups = ref<RoleGroup[]>([])
 const saving = ref(false)
 const routeId = computed(() => {
   const n = Number(route.params.id)
   return Number.isFinite(n) && n > 0 ? n : null
 })
-const targetUserId = ref<number | null>(routeId.value ?? users.value[0]?.id ?? null)
+const targetUserId = ref<number | null>(routeId.value)
+
+onMounted(async () => {
+  const [fetchedUsers, fetchedRoleGroups] = await Promise.all([
+    fetchUsers(),
+    fetchRoleGroups(),
+  ])
+  users.value = fetchedUsers
+  roleGroups.value = fetchedRoleGroups
+})
 
 const afterForm = reactive<{
   name: string
@@ -84,16 +95,20 @@ watch(targetUserId, () => {
 /** 入力された項目のみを PATCH 送信して社員情報を更新する */
 async function handleUpdate() {
   if (!beforeUser.value || !hasAnyChange.value) return
+  const targetId = beforeUser.value.id
   await withLoading(saving, async () => {
-    await updateUser(beforeUser.value!.id, {
+    await updateUser(targetId, {
       name: afterForm.name.trim() || undefined,
       nameKana: afterForm.nameKana.trim() || undefined,
       loginId: afterForm.loginId.trim() || undefined,
       roleGroupId: afterForm.roleGroupId === '' ? undefined : afterForm.roleGroupId,
       password: afterForm.password || undefined,
     })
-    showToast(`ID:${beforeUser.value!.id} のユーザー情報を修正しました`, 'success')
-    await handleUsersUpdated()
+    showToast(`ID:${targetId} のユーザー情報を修正しました`, 'success')
+    users.value = await fetchUsers()
+    if (loggedInUser.value?.id === targetId) {
+      await refreshCurrentUser()
+    }
     resetAfterForm()
   })
 }

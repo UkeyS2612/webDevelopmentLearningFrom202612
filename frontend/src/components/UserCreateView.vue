@@ -1,18 +1,24 @@
 <script setup lang="ts">
 /**
  * 社員新規登録画面（管理者専用）。
- * 入力フォームから社員を作成し、グローバル社員一覧を再取得する。
+ * 入力フォームから社員を作成し、成功後にフォームを初期化する。
  */
-import { reactive, ref, watch } from 'vue'
+import { onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Save, UserPlus } from 'lucide-vue-next'
-import { createUser } from '../api/attendanceApi'
+import { createUser, fetchRoleGroups } from '../api/attendanceApi'
 import { useAppState } from '../composables/useAppState'
+import type { RoleGroup } from '../types/attendance'
 
 const router = useRouter()
-const { roleGroups, handleUsersUpdated, showToast, withLoading } = useAppState()
+const { showToast, withLoading } = useAppState()
 
+const roleGroups = ref<RoleGroup[]>([])
 const saving = ref(false)
+
+onMounted(async () => {
+  roleGroups.value = await fetchRoleGroups()
+})
 
 const defaultRoleGroupId = () =>
   roleGroups.value.find((rg) => rg.code === 'GENERAL')?.id ?? roleGroups.value[0]?.id ?? 0
@@ -43,7 +49,7 @@ function resetForm() {
   form.roleGroupId = defaultRoleGroupId()
 }
 
-/** 社員登録APIを呼び出し、成功後に一覧キャッシュを更新してフォームを初期化する */
+/** 社員登録APIを呼び出し、成功後にフォームを初期化する */
 async function handleCreate() {
   await withLoading(saving, async () => {
     await createUser({
@@ -54,7 +60,6 @@ async function handleCreate() {
       roleGroupId: form.roleGroupId,
     })
     showToast(`${form.name} を登録しました`, 'success')
-    await handleUsersUpdated()
     resetForm()
   })
 }

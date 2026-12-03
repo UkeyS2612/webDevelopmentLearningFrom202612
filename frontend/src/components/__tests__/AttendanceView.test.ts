@@ -3,26 +3,43 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { computed, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AttendanceView from '../AttendanceView.vue'
-import type { AttendanceRecord } from '../../types/attendance'
+import { OptimisticLockError } from '../../api/attendanceApi'
+import type { AttendanceRecord, User } from '../../types/attendance'
 
+const fetchMonthlyAttendancesMock = vi.fn()
+const fetchUsersMock = vi.fn()
 const saveAttendanceMock = vi.fn()
 const deleteAttendanceMock = vi.fn()
 const downloadAttendanceExcelMock = vi.fn()
 const showToastMock = vi.fn()
 
-const currentYearRef = ref(2026)
-const currentMonthRef = ref(12)
-const selectedUserIdRef = ref<number | null>(1)
-const recordsRef = ref<AttendanceRecord[]>([])
-const loadingRef = ref(false)
-const apiConnectedRef = ref(true)
-const pendingSelectDateRef = ref<string | null>(null)
+const adminUser: User = {
+  id: 1,
+  name: '管理 太郎',
+  nameKana: 'かんりたろう',
+  loginId: 'admin',
+  roleGroupId: 1,
+  roleGroupCode: 'ADMIN',
+  roleGroupName: '管理者',
+  canViewAll: true,
+}
 
-vi.mock('../../api/attendanceApi', () => ({
-  saveAttendance: (...args: unknown[]) => saveAttendanceMock(...args),
-  deleteAttendance: (...args: unknown[]) => deleteAttendanceMock(...args),
-  downloadAttendanceExcel: (...args: unknown[]) => downloadAttendanceExcelMock(...args),
-}))
+const loggedInUserRef = ref<User | null>(adminUser)
+const apiConnectedRef = ref(true)
+
+vi.mock('../../api/attendanceApi', async () => {
+  const actual = await vi.importActual<typeof import('../../api/attendanceApi')>(
+    '../../api/attendanceApi'
+  )
+  return {
+    ...actual,
+    fetchMonthlyAttendances: (...args: unknown[]) => fetchMonthlyAttendancesMock(...args),
+    fetchUsers: (...args: unknown[]) => fetchUsersMock(...args),
+    saveAttendance: (...args: unknown[]) => saveAttendanceMock(...args),
+    deleteAttendance: (...args: unknown[]) => deleteAttendanceMock(...args),
+    downloadAttendanceExcel: (...args: unknown[]) => downloadAttendanceExcelMock(...args),
+  }
+})
 
 vi.mock('../../composables/useAppState', () => ({
   todayStr: '2026-12-03',
@@ -33,17 +50,9 @@ vi.mock('../../composables/useAppState', () => ({
     return `${y}-${m}-${day}`
   },
   useAppState: () => ({
-    currentYear: currentYearRef,
-    currentMonth: currentMonthRef,
-    selectedUserId: selectedUserIdRef,
-    records: recordsRef,
-    loading: loadingRef,
+    loggedInUser: loggedInUserRef,
+    canViewAll: computed(() => Boolean(loggedInUserRef.value?.canViewAll)),
     apiConnected: apiConnectedRef,
-    pendingSelectDate: pendingSelectDateRef,
-    workingDaysCount: computed(() => recordsRef.value.length),
-    totalWorkingMinutes: computed(() => 480),
-    remoteDaysCount: computed(() => 0),
-    leaveDaysCount: computed(() => 0),
     showToast: showToastMock,
     withLoading: async (flag: { value: boolean }, fn: () => Promise<void>) => {
       flag.value = true
@@ -73,15 +82,16 @@ describe('AttendanceView.vue', () => {
   }
 
   beforeEach(() => {
+    fetchMonthlyAttendancesMock.mockReset()
+    fetchUsersMock.mockReset()
     saveAttendanceMock.mockReset()
     deleteAttendanceMock.mockReset()
     downloadAttendanceExcelMock.mockReset()
     showToastMock.mockReset()
-    currentYearRef.value = 2026
-    currentMonthRef.value = 12
-    selectedUserIdRef.value = 1
-    recordsRef.value = [existingRecord]
-    pendingSelectDateRef.value = null
+    loggedInUserRef.value = adminUser
+    apiConnectedRef.value = true
+    fetchUsersMock.mockResolvedValue([adminUser])
+    fetchMonthlyAttendancesMock.mockResolvedValue([existingRecord])
   })
 
   it('有給休暇・欠勤を選択すると在宅区分ボタンが無効化され、通常勤務に戻すと出社が再設定される', async () => {
@@ -177,7 +187,44 @@ describe('AttendanceView.vue', () => {
     await wrapper.find('button.export-btn').trigger('click')
     await flushPromises()
 
-    expect(downloadAttendanceExcelMock).toHaveBeenCalledWith(1, 2026, 12)
-    expect(showToastMock).toHaveBeenCalledWith('2026年12月の Excel を出力しました')
+    const now = new Date()
+    expect(downloadAttendanceExcelMock).toHaveBeenCalledWith(
+      1,
+      now.getFullYear(),
+      now.getMonth() + 1
+    )
+    expect(showToastMock).toHaveBeenCalledWith(
+      `${now.getFullYear()}年${String(now.getMonth() + 1).padStart(2, '0')}月の Excel を出力しました`
+    )
+  })
+
+  it('前月・翌月ボタンで年月を切り替えるとローカルで月次勤怠を再取得する', async () => {
+    const wrapper = mount(AttendanceView)
+    await flushPromises()
+
+    fetchMonthlyAttendancesMock.mockClear()
+    await wrapper.find('button[aria-label="翌月"]').trigger('click')
+    await flushPromises()
+
+    expect(fetchMonthlyAttendancesMock).toHaveBeenCalledTimes(1)
+
+    await wrapper.find('button[aria-label="前月"]').trigger('click')
+    await flushPromises()
+
+    expect(fetchMonthlyAttendancesMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('保存時に楽観的ロック競合（409）が起きた場合はトースト通知して最新データを再取得する', async () => {
+    saveAttendanceMock.mockRejectedValue(new OptimisticLockError('他ユーザーにより更新済みです。'))
+
+    const wrapper = mount(AttendanceView)
+    await flushPromises()
+
+    fetchMonthlyAttendancesMock.mockClear()
+    await wrapper.find('form.entry-form').trigger('submit')
+    await flushPromises()
+
+    expect(showToastMock).toHaveBeenCalledWith('他ユーザーにより更新済みです。', 'error')
+    expect(fetchMonthlyAttendancesMock).toHaveBeenCalledTimes(1)
   })
 })
