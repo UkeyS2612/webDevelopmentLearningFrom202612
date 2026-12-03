@@ -145,6 +145,14 @@ KINTAI では「見た目」「通信」「業務ルール」「DB保存」を�
 - **上書き事故の防止（楽観的排他制御）**: 2つの画面で同じ日の勤怠を同時に開いて片方を更新したあと、古い画面のまま保存しようとすると `updated_at` の不一致を検知して上書きを防ぎます。
 - **自動テスト**: 手動確認だけでなく、バックエンド（JUnit）とフロントエンド（Vitest）の自動テストで基本動作を守っています。
 
+### なぜ `@Valid`（Bean Validation）を使わず [`ErrorMessages.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/constant/ErrorMessages.java) に 1ファイルでまとめているの？
+
+実は Spring Boot には `@Valid`（Bean Validation）という自動入力チェック機能があるのですが、これを使うとエラー文言が `ValidationMessages.properties` や各クラスへ分散しやすく、独自の統一レスポンス（`{"message": "..."}`）へ整形するのも一苦労です。
+
+そして開発現場ではよく、定義が分散することを極端に嫌うあまり「エラーメッセージは 1ファイルにまとめろ！」という強いお達しが降ってきます。そこで「Spring の標準仕様で分かれているんです」「YAML で管理しませんか？」と提案しても、「そんなのいいから 1つに統一しろ」「YAML ってなにそれ」と一蹴されてしまう……という、エンジニアなら一度は味わう切ないあるあるが存在します。
+
+このアプリでは、そうした現場のしがらみも最初から回避できるよう、あえて `@Valid` を使わずに [`ErrorMessages.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/constant/ErrorMessages.java) 1ファイルへすべてのメッセージをまとめ、Service 層と [`GlobalExceptionHandler.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/exception/GlobalExceptionHandler.java) で素直に返す設計を選んでいます。
+
 ---
 
 ## 4. AI にお願いするときのコツ（このアプリを壊さず育てる進め方）
