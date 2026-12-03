@@ -175,6 +175,7 @@
 - **バックエンド**: Spring Boot アプリケーションは OS 管理不要の **AWS ECS Fargate** 上で稼働させる（CloudFront 配下に S3 とバックエンドを並べて同一オリジン構成とするのが望ましい）。
 - **データベース**: PostgreSQL は **Amazon RDS** または **Amazon Aurora PostgreSQL**（負荷変動に応じたスケールがしやすい Aurora Serverless v2 も有力。いずれもプライベートサブネット配置・パブリックアクセス不可）で運用する。
 - **接続先 URL の隠蔽**: **Amazon Route 53 プライベートホストゾーン** に内部向けホスト名を定義し、VPC 内のみで名前解決を行うことで、DB エンドポイント等を外部公開・コードへ直接記載しない構成とする。
+- **同一オリジン構成と CORS 開放の回避**: 本番では CloudFront 配下（例：`/` を S3、`/api/*` を ECS Fargate）でルーティングして同一オリジンに揃えることで、バックエンド側で `CORS *` のような過剰な許可設定を開放せずに済み、`HttpOnly` / `Secure` / `SameSite` Cookie によるセッション・BFF 認証をそのまま安全に機能させられる（ローカル開発時は Vite のプロキシ設定で同様の同一オリジン環境を再現している）。
 
 ### 6.2 認証・認可・ユーザー利用可否判定（Cognito Hosted UI × BFF）
 - **パスワード管理の完全委譲**: パスワード認証・パスワード管理はアプリ側で持たず、**Amazon Cognito Hosted UI** へ委譲する（本番移行時は現在の `users.password_hash` カラムは不要となる）。
