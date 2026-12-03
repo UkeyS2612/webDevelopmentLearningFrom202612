@@ -1,3 +1,9 @@
+/**
+ * バックエンド API 通信クライアント。
+ *
+ * axios 等の外部 HTTP ライブラリは導入せず、ブラウザ標準の `fetch` を共通ラッパー `requestApi` で
+ * 包むことで、セッション Cookie 送信・バックエンド未接続検知・401 検知を一元管理している。
+ */
 import { ERROR_MESSAGES } from '../constants/errorMessages'
 import type {
   AttendanceCreatePayload,
@@ -77,6 +83,10 @@ async function requestApi(url: string, init?: RequestInit): Promise<Response> {
   return res
 }
 
+// =============================================================================
+// 認証系 API
+// =============================================================================
+
 /** 現在のログイン中ユーザー情報を取得する（未ログイン時は null） */
 export async function fetchCurrentUser(): Promise<User | null> {
   const res = await requestApi('/api/auth/me')
@@ -89,6 +99,7 @@ export async function fetchCurrentUser(): Promise<User | null> {
   return (await res.json()) as User
 }
 
+/** ログイン ID とパスワードで認証し、セッション Cookie を確立した上でユーザー情報を返す */
 export async function login(payload: LoginPayload): Promise<User> {
   const res = await requestApi('/api/auth/login', {
     method: 'POST',
@@ -101,10 +112,16 @@ export async function login(payload: LoginPayload): Promise<User> {
   return (await res.json()) as User
 }
 
+/** サーバー側のセッションを破棄してログアウトする */
 export async function logout(): Promise<void> {
   await requestApi('/api/auth/logout', { method: 'POST' })
 }
 
+// =============================================================================
+// 社員・権限グループマスタ API
+// =============================================================================
+
+/** 社員一覧を取得する（prefix 指定時はひらがな前方2文字のブラインドインデックスで絞り込み） */
 export async function fetchUsers(prefix?: string): Promise<User[]> {
   const trimmed = prefix?.trim()
   const url = trimmed ? `/api/users?prefix=${encodeURIComponent(trimmed)}` : '/api/users'
@@ -115,6 +132,7 @@ export async function fetchUsers(prefix?: string): Promise<User[]> {
   return (await res.json()) as User[]
 }
 
+/** 社員一覧をページネーション付きで取得する（社員一覧画面用） */
 export async function fetchUsersPage(
   page: number,
   size: number,
@@ -135,6 +153,7 @@ export async function fetchUsersPage(
   return (await res.json()) as UserPageResponse
 }
 
+/** 新規社員を登録する（管理者専用） */
 export async function createUser(payload: UserCreatePayload): Promise<User> {
   const res = await requestApi('/api/users', {
     method: 'POST',
@@ -147,6 +166,7 @@ export async function createUser(payload: UserCreatePayload): Promise<User> {
   return (await res.json()) as User
 }
 
+/** 指定社員の情報を部分更新（PATCH）する（管理者専用） */
 export async function updateUser(id: number, payload: UserUpdatePayload): Promise<User> {
   const res = await requestApi(`/api/users/${id}`, {
     method: 'PATCH',
@@ -159,6 +179,7 @@ export async function updateUser(id: number, payload: UserUpdatePayload): Promis
   return (await res.json()) as User
 }
 
+/** 指定社員を削除する（管理者専用） */
 export async function deleteUser(id: number): Promise<void> {
   const res = await requestApi(`/api/users/${id}`, { method: 'DELETE' })
   if (!res.ok) {
@@ -166,6 +187,7 @@ export async function deleteUser(id: number): Promise<void> {
   }
 }
 
+/** 権限グループ一覧（管理者／一般など）を取得する */
 export async function fetchRoleGroups(): Promise<RoleGroup[]> {
   const res = await requestApi('/api/role-groups')
   if (!res.ok) {
@@ -174,6 +196,11 @@ export async function fetchRoleGroups(): Promise<RoleGroup[]> {
   return (await res.json()) as RoleGroup[]
 }
 
+// =============================================================================
+// 勤怠 CRUD API
+// =============================================================================
+
+/** 指定社員・指定年月の月次勤怠データ一覧を取得する */
 export async function fetchMonthlyAttendances(
   userId: number,
   year: number,
@@ -189,6 +216,7 @@ export async function fetchMonthlyAttendances(
 /**
  * データが既に存在すれば更新 (PUT: AttendanceUpdatePayload)、
  * なければ登録 (POST: AttendanceCreatePayload) を行い、処理後の対象月の勤怠一覧を返す。
+ * （レスポンスとして最新一覧をそのまま受け取ることで、再取得の追加通信なしに 1 往復で画面更新を完結させる）
  */
 export async function saveAttendance(record: AttendanceFormState): Promise<AttendanceRecord[]> {
   const basePayload: AttendanceCreatePayload = {
@@ -234,7 +262,7 @@ export async function saveAttendance(record: AttendanceFormState): Promise<Atten
 }
 
 /**
- * 指定IDの勤怠データを削除し、削除後の対象月の勤怠一覧を返す。
+ * 指定IDの勤怠データを削除し、削除後の対象月の勤怠一覧を返す（1往復で画面更新を完結させる）。
  * 既に別操作で削除済みの場合は OptimisticLockError をスローする。
  */
 export async function deleteAttendance(id: number): Promise<AttendanceRecord[]> {
@@ -250,6 +278,11 @@ export async function deleteAttendance(id: number): Promise<AttendanceRecord[]> 
   return (await res.json()) as AttendanceRecord[]
 }
 
+// =============================================================================
+// Excel エクスポート
+// =============================================================================
+
+/** ダウンロード用フォールバックファイル名に付与するタイムスタンプ（yyyyMMddHHmmss.SSS）を生成する */
 function formatExportTimestamp(date: Date): string {
   const yyyy = String(date.getFullYear())
   const mm = String(date.getMonth() + 1).padStart(2, '0')
@@ -261,6 +294,7 @@ function formatExportTimestamp(date: Date): string {
   return `${yyyy}${mm}${dd}${hh}${mi}${ss}.${sss}`
 }
 
+/** レスポンスの Content-Disposition ヘッダから UTF-8 / ASCII ファイル名を抽出する */
 function extractDownloadFilename(
   contentDisposition: string | null,
   fallback: string

@@ -21,6 +21,9 @@ const routeId = computed(() => {
 })
 const targetUserId = ref<number | null>(routeId.value ?? users.value[0]?.id ?? null)
 
+/**
+ * 変更後フォーム（空欄・未選択の項目は PATCH 送信時に undefined となり未変更扱いになる）。
+ */
 const afterForm = reactive<{
   name: string
   nameKana: string
@@ -35,12 +38,14 @@ const afterForm = reactive<{
   password: '',
 })
 
+// URL パラメータ（/users/:id/edit）が変わった場合は選択対象ユーザーを追従させる
 watch(routeId, (val) => {
   if (val) {
     targetUserId.value = val
   }
 })
 
+// グローバル社員一覧の初回読み込み完了後、対象ユーザー未選択または削除済みなら先頭社員で補完する
 watch(
   users,
   (list) => {
@@ -55,10 +60,12 @@ watch(
   { immediate: true }
 )
 
+/** 左カラムに表示する変更前ユーザー情報 */
 const beforeUser = computed<User | null>(
   () => users.value.find((u) => u.id === targetUserId.value) ?? null
 )
 
+/** 変更後フォームに1項目でも入力があるか（更新ボタンの活性制御に使用） */
 const hasAnyChange = computed(() =>
   Boolean(
     afterForm.name.trim() ||
@@ -69,6 +76,7 @@ const hasAnyChange = computed(() =>
   )
 )
 
+/** 変更後フォームをすべて空欄へ戻す */
 function resetAfterForm() {
   afterForm.name = ''
   afterForm.nameKana = ''
@@ -77,6 +85,7 @@ function resetAfterForm() {
   afterForm.password = ''
 }
 
+// プルダウン等で編集対象ユーザーを切り替えたら、入力途中の変更内容をリセットする
 watch(targetUserId, () => {
   resetAfterForm()
 })

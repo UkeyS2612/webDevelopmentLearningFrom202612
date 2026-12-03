@@ -1,7 +1,20 @@
+/**
+ * フロントエンド全体で参照するドメイン型定義・定数・時刻計算ユーティリティ。
+ *
+ * 【generated-api.ts との使い分け】
+ * - `generated-api.ts` は `api/openapi.yaml` から `npm run generate:api` で自動生成される（手編集禁止）。
+ * - 本ファイルは手書きの窓口ファイルであり、各コンポーネントや API 層は原則として本ファイルから型を import する。
+ */
 import type { components } from './generated-api'
 
+/** OpenAPI の components.schemas への短縮エイリアス */
 type ApiSchemas = components['schemas']
 
+// =============================================================================
+// 区分値の厳密なユニオン型
+// =============================================================================
+
+/** 勤怠区分（プルダウン選択肢・バッジ色分け・休暇判定に使用） */
 export type AttendanceType =
   | '通常勤務'
   | '有給休暇'
@@ -10,9 +23,14 @@ export type AttendanceType =
   | '休日出勤'
   | '欠勤'
 
+/** 勤務場所区分（有給休暇・欠勤時は null になる） */
 export type WorkLocationType = '出社' | '在宅' | '外出'
 
-// OpenAPI (api/openapi.yaml) から自動生成されたリクエスト／レスポンス型を再エクスポートする
+// =============================================================================
+// API リクエスト／レスポンス型（OpenAPI 自動生成型の再エクスポート）
+// =============================================================================
+
+// そのままフロントで扱えるスキーマは、アプリ内で分かりやすい短い別名で再エクスポートする
 export type RoleGroup = ApiSchemas['RoleGroupResponse']
 export type RoleGroupSavePayload = ApiSchemas['RoleGroupSaveRequest']
 export type User = ApiSchemas['UserResponse']
@@ -21,7 +39,11 @@ export type UserCreatePayload = ApiSchemas['UserCreateRequest']
 export type UserUpdatePayload = ApiSchemas['UserUpdateRequest']
 export type LoginPayload = ApiSchemas['LoginRequest']
 
-// attendanceType / workLocationType だけフロント側の厳密なユニオン型に絞り込む
+/**
+ * 勤怠系スキーマは OpenAPI 上で attendanceType / workLocationType が汎用 string になっているため、
+ * Omit で該当2項目だけ一旦除外し、フロント側の厳密なユニオン型で上書きする。
+ * これにより、区分の打ち間違いを TypeScript のコンパイル時に検出できる。
+ */
 export type AttendanceRecord = Omit<
   ApiSchemas['AttendanceResponse'],
   'attendanceType' | 'workLocationType'
@@ -30,6 +52,7 @@ export type AttendanceRecord = Omit<
   workLocationType: WorkLocationType | null
 }
 
+/** 勤怠新規登録 API（POST /api/attendances）のリクエスト型 */
 export type AttendanceCreatePayload = Omit<
   ApiSchemas['AttendanceCreateRequest'],
   'attendanceType' | 'workLocationType'
@@ -38,6 +61,7 @@ export type AttendanceCreatePayload = Omit<
   workLocationType: WorkLocationType | null
 }
 
+/** 勤怠更新 API（PUT /api/attendances/{id}）のリクエスト型（楽観的ロック用の updatedAt を含む） */
 export type AttendanceUpdatePayload = Omit<
   ApiSchemas['AttendanceUpdateRequest'],
   'attendanceType' | 'workLocationType'
@@ -52,6 +76,11 @@ export type AttendanceFormState = AttendanceCreatePayload & {
   updatedAt?: string
 }
 
+// =============================================================================
+// 画面選択肢用の定数配列
+// =============================================================================
+
+/** 勤怠区分セレクトボックスの選択肢一覧 */
 export const ATTENDANCE_TYPES: AttendanceType[] = [
   '通常勤務',
   '有給休暇',
@@ -61,7 +90,12 @@ export const ATTENDANCE_TYPES: AttendanceType[] = [
   '欠勤',
 ]
 
+/** 勤務場所ボタン（セグメントコントロール）の選択肢一覧 */
 export const WORK_LOCATION_TYPES: WorkLocationType[] = ['出社', '在宅', '外出']
+
+// =============================================================================
+// 時刻フォーマット・実働時間計算ユーティリティ
+// =============================================================================
 
 /**
  * Spring Boot の LocalTime（"HH:mm:ss"）を HTML time input 用の "HH:mm" 形式に正規化する。

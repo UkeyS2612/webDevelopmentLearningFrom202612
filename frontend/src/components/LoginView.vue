@@ -27,9 +27,11 @@ async function handleSubmit() {
       loginId: loginId.value,
       password: password.value,
     })
+    // handleLoggedIn 内で社員一覧・権限グループを取得し、selectedUserId 設定に伴って月次勤怠も自動取得される
     await handleLoggedIn(user)
     await router.push({ name: 'attendance' })
   } catch (err) {
+    // 認証エラーはグローバルのトースト通知ではなくログインカード内にインライン表示したいため、ここで捕捉する
     errorMessage.value = err instanceof Error ? err.message : ERROR_MESSAGES.LOGIN_FAILED
   } finally {
     submitting.value = false

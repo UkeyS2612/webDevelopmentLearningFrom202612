@@ -21,12 +21,14 @@ const routeId = computed(() => {
 })
 const targetUserId = ref<number | null>(routeId.value ?? users.value[0]?.id ?? null)
 
+// URL パラメータ（/users/:id/delete）が変わった場合は削除対象ユーザーを追従させる
 watch(routeId, (val) => {
   if (val) {
     targetUserId.value = val
   }
 })
 
+// グローバル社員一覧の読み込み完了・更新時に、存在しない ID を指していれば先頭社員へ補正する
 watch(
   users,
   (list) => {

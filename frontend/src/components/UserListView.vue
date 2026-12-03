@@ -2,6 +2,10 @@
 /**
  * 社員一覧画面（管理者専用）。
  * ひらがな先頭2文字のブラインドインデックス検索とページネーション付き一覧を提供する。
+ *
+ * 【データ取得方針】
+ * プルダウン用の全件キャッシュ（useAppState.users）とは切り離し、
+ * 画面ローカルからページネーション API（fetchUsersPage）を直接呼び出して表示する。
  */
 import { computed, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
@@ -14,7 +18,9 @@ const router = useRouter()
 const { withLoading } = useAppState()
 
 const loading = ref(false)
+/** 検索ボックスで入力中の文字列（検索実行前の一時入力値） */
 const searchPrefix = ref('')
+/** 検索ボタン押下で確定し、現在の一覧取得・ページングに適用されている検索条件 */
 const appliedPrefix = ref('')
 const currentPage = ref(1)
 const pageSize = ref(20)
@@ -22,6 +28,7 @@ const total = ref(0)
 const totalPages = ref(1)
 const displayedUsers = ref<User[]>([])
 
+/** 表示件数範囲のサマリー表記（例: 全 502 名中 1〜20 名） */
 const rangeLabel = computed(() => {
   if (total.value === 0) return '0 件'
   const start = (currentPage.value - 1) * pageSize.value + 1
@@ -29,6 +36,7 @@ const rangeLabel = computed(() => {
   return `全 ${total.value} 名中 ${start}〜${end} 名`
 })
 
+/** ページネーションバーに表示する最大5件分のページ番号配列 */
 const pageNumbers = computed(() => {
   const totalP = totalPages.value
   const cur = currentPage.value
@@ -61,17 +69,20 @@ onMounted(() => {
   loadPage()
 })
 
+// 1ページあたりの表示件数が変更されたら1ページ目に戻して再取得する
 watch(pageSize, () => {
   currentPage.value = 1
   loadPage()
 })
 
+/** 入力中の検索文字列を確定条件へ反映し、1ページ目から検索し直す */
 function handleSearch() {
   appliedPrefix.value = searchPrefix.value.trim()
   currentPage.value = 1
   loadPage()
 }
 
+/** 検索条件をクリアして全件一覧の1ページ目へ戻す */
 function clearSearch() {
   searchPrefix.value = ''
   appliedPrefix.value = ''
@@ -79,12 +90,14 @@ function clearSearch() {
   loadPage()
 }
 
+/** 指定ページへ移動して一覧を再取得する */
 function goToPage(page: number) {
   if (page < 1 || page > totalPages.value || page === currentPage.value) return
   currentPage.value = page
   loadPage()
 }
 
+/** ISO 日時文字列から登録日（YYYY-MM-DD）を取り出す */
 function formatCreatedAt(val?: string): string {
   if (!val) return '—'
   return val.slice(0, 10)

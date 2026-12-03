@@ -25,6 +25,7 @@ const form = reactive({
   roleGroupId: defaultRoleGroupId(),
 })
 
+// 権限グループ一覧が非同期で取得されたタイミングで、デフォルト権限（GENERAL）を初期選択する
 watch(
   roleGroups,
   () => {
@@ -35,6 +36,7 @@ watch(
   { immediate: true }
 )
 
+/** 入力フォームを初期状態へリセットする */
 function resetForm() {
   form.name = ''
   form.nameKana = ''
@@ -54,6 +56,7 @@ async function handleCreate() {
       roleGroupId: form.roleGroupId,
     })
     showToast(`${form.name} を登録しました`, 'success')
+    // 勤務表画面の社員切替プルダウン等とグローバルの社員一覧キャッシュを同期する
     await handleUsersUpdated()
     resetForm()
   })

@@ -26,6 +26,7 @@ import { formatMinutesAsHours } from './types/attendance'
 const route = useRoute()
 const router = useRouter()
 
+// --- グローバル共有状態（useAppState から受け取る認証・年月・共通UI状態） ---
 const {
   loggedInUser,
   canViewAll,
@@ -44,6 +45,7 @@ const {
   goToday,
 } = useAppState()
 
+// --- このレイアウトコンポーネントローカルの UI 状態 ---
 /** サイドメニューの開閉状態 */
 const isSidebarOpen = ref(false)
 
@@ -87,6 +89,7 @@ onUnmounted(() => {
 </script>
 
 <template>
+  <!-- ログイン画面は共通ヘッダー・サイドメニューを出さず単体で描画する -->
   <RouterView v-if="route.name === 'login'" />
 
   <div v-else-if="loggedInUser" class="app-shell">
@@ -255,6 +258,7 @@ onUnmounted(() => {
           <span>{{ apiConnected ? 'API接続中' : 'API未接続' }}</span>
         </div>
 
+        <!-- 月次勤務表画面を表示中の場合のみ、ヘッダーに月切替・社員切替コントロールを表示 -->
         <template v-if="route.name === 'attendance'">
           <div class="month-switcher">
             <button class="icon-btn" type="button" @click="prevMonth" aria-label="前月">

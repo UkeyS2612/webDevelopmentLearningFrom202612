@@ -10,6 +10,11 @@ import { useAppState } from '../composables/useAppState'
 
 /**
  * アプリケーションの画面ルーティング定義と認証・権限ガード。
+ *
+ * meta フラグの役割:
+ * - `guestOnly`: 未ログイン時のみアクセス可（ログイン済みなら勤務表へリダイレクト）
+ * - `requiresAuth`: ログイン必須（未ログインならログイン画面へリダイレクト）
+ * - `requiresAdmin`: 管理者権限（canViewAll）必須（一般権限なら勤務表へリダイレクト）
  */
 const router = createRouter({
   history: createWebHistory(),
@@ -57,7 +62,9 @@ const router = createRouter({
   ],
 })
 
-// 画面遷移前のグローバルガード：セッション確認後に未ログイン・権限不足のリダイレクトを判定
+// 画面遷移前のグローバルガード：
+// 初回アクセス時に ensureAuthChecked() で `/api/auth/me` を確認し、
+// ログイン済みなら社員一覧・権限グループ等の初期データ読み込みまで完了させてから遷移可否を判定する
 router.beforeEach(async (to) => {
   const { ensureAuthChecked, loggedInUser, canViewAll } = useAppState()
   await ensureAuthChecked()
@@ -74,7 +81,8 @@ router.beforeEach(async (to) => {
   return true
 })
 
-// API 通信で 401（セッション切れ）を検知した際は状態をクリアしてログイン画面へ強制遷移
+// API 通信層（attendanceApi.ts）で 401（セッション切れ）を検知した際のコールバックを登録する。
+// API 層から router を直接 import すると循環参照になりやすいため、コールバック登録方式で疎結合にしている。
 setUnauthorizedHandler(() => {
   const { clearSessionState } = useAppState()
   clearSessionState()

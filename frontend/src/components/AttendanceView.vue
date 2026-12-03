@@ -35,6 +35,9 @@ import {
   type WorkLocationType,
 } from '../types/attendance'
 
+// --- グローバル共有状態（useAppState から取得） ---
+// 月次データの初期取得は、ルーター（ensureAuthChecked）と useAppState.ts 末尾の watch によって
+// 自動実行されるため、本画面の onMounted では API を叩かず共有状態の records をそのまま参照する。
 const {
   currentYear,
   currentMonth,
@@ -51,6 +54,7 @@ const {
   withLoading,
 } = useAppState()
 
+// --- この画面ローカルの状態 ---
 const saving = ref(false)
 const exporting = ref(false)
 
@@ -98,7 +102,8 @@ const recordMap = computed(() => {
   return map
 })
 
-// 月次データ再取得後、予約されていた日付があればフォームに反映する
+// 月次データ再取得後、予約されていた日付（pendingSelectDate）があればフォームに反映する。
+// 別月移動・社員切替時は API 応答完了を待ってからフォームを更新する必要があるため、予約フラグ経由で同期する。
 watch(
   [records, pendingSelectDate],
   ([, target]) => {
@@ -117,10 +122,12 @@ watch(selectedUserId, (newId, oldId) => {
   }
 })
 
+// 初回マウント時は、すでに取得済みまたは初期状態のレコードから当日分のフォームを初期表示する
 onMounted(() => {
   selectDate(form.workDate || todayStr)
 })
 
+/** 左側カレンダーテーブル1日分の表示行データ */
 interface DayRow {
   dateStr: string
   day: number
@@ -155,12 +162,17 @@ const monthRows = computed<DayRow[]>(() => {
   return rows
 })
 
+/** フォーム入力値からリアルタイムで算出する実働時間（分） */
 const formWorkingMinutes = computed(() => calcWorkingMinutes(form))
+/** 終了日付が勤務日翌日以降（深夜・日跨ぎ退勤）か */
 const isNextDayEnd = computed(() => Boolean(form.endDate && form.endDate > form.workDate))
+/** 有給休暇・欠勤のときは勤務場所区分を選択不可にする */
 const isLocationDisabled = computed(
   () => form.attendanceType === '有給休暇' || form.attendanceType === '欠勤'
 )
 
+// 勤怠区分の変更に応じて勤務場所区分を自動調整する
+// （有給休暇・欠勤時は null にクリアし、勤務系区分に戻した際はデフォルトの「出社」を復元する）
 watch(
   () => form.attendanceType,
   (type) => {
@@ -262,6 +274,7 @@ async function handleSave() {
     records.value = await saveAttendance({ ...form, userId: selectedUserId.value! })
     apiConnected.value = true
     pendingSelectDate.value = null
+    // 返却された最新一覧から新しい id と updatedAt をフォームへ詰め直し、連続更新時の楽観的ロック競合（409）を防ぐ
     selectDate(targetDate)
     showToast(`${targetDate} の勤怠を${wasUpdate ? '更新' : '登録'}しました`)
   })
@@ -276,11 +289,13 @@ async function handleDelete() {
     records.value = await deleteAttendance(form.id!)
     apiConnected.value = true
     pendingSelectDate.value = null
+    // 削除後の一覧を元にフォームを未登録日の初期状態へリセットする
     selectDate(targetDate)
     showToast(`${targetDate} の勤怠を削除しました`)
   })
 }
 
+/** 勤怠区分に応じたバッジ色クラスを返す */
 function attendanceBadgeClass(type: AttendanceType): string {
   switch (type) {
     case '通常勤務':
@@ -297,6 +312,7 @@ function attendanceBadgeClass(type: AttendanceType): string {
   }
 }
 
+/** 勤務場所区分に応じたバッジ色クラスを返す */
 function locationBadgeClass(type: WorkLocationType): string {
   switch (type) {
     case '出社':
@@ -308,6 +324,7 @@ function locationBadgeClass(type: WorkLocationType): string {
   }
 }
 
+/** 選択日付をフォームヘッダー表示用の「YYYY年M月D日 (曜)」形式へ整形する */
 function selectedDateLabel(dateStr: string): string {
   if (!dateStr) return ''
   const d = new Date(`${dateStr}T00:00:00`)

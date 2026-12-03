@@ -1,3 +1,15 @@
+/**
+ * アプリケーション全体の共有状態（簡易グローバルストア）を提供する Composable。
+ *
+ * 【構成上のポイント】
+ * - 外部ストア（Pinia 等）を導入せず、モジュールスコープのリアクティブ変数（ref / computed）を
+ *   シングルトンとして共有する構成としている。
+ * - 初期データの自動取得フロー:
+ *   1. `router.beforeEach` が初回遷移時に `ensureAuthChecked()` を呼び出し、`/api/auth/me` でログイン確認を行う
+ *   2. ログイン済み（または `LoginView` での認証成功時）に `handleLoggedIn()` が社員一覧・権限グループを取得し、`selectedUserId` を設定する
+ *   3. ファイル末尾の `watch([currentYear, currentMonth, selectedUserId], ...)` が `selectedUserId` の変化を検知し、
+ *      自動的に `loadMonth()` を実行して月次勤怠データ（`records`）を取得する
+ */
 import { computed, ref, watch, type Ref } from 'vue'
 import {
   OptimisticLockError,
@@ -27,26 +39,37 @@ const today = new Date()
 /** 当日の日付文字列（YYYY-MM-DD） */
 export const todayStr = formatDate(today)
 
-// --- アプリ全体で共有するシングルトンリアクティブ状態 ---
+// =============================================================================
+// アプリ全体で共有するシングルトンリアクティブ状態
+// =============================================================================
+
+// --- 認証状態 ---
 const authChecked = ref(false)
 let authCheckPromise: Promise<void> | null = null
 
 const loggedInUser = ref<User | null>(null)
+/** 管理者権限（全社員の閲覧・ユーザー管理が可能か） */
 const canViewAll = computed(() => Boolean(loggedInUser.value?.canViewAll))
 
+// --- 表示年月・マスタ・勤怠データ ---
 const currentYear = ref(today.getFullYear())
 const currentMonth = ref(today.getMonth() + 1)
 const users = ref<User[]>([])
 const roleGroups = ref<RoleGroup[]>([])
 const selectedUserId = ref<number | null>(null)
 const records = ref<AttendanceRecord[]>([])
+
+// --- 共通 UI 状態（ローディング・API接続状態・トースト・日付選択予約） ---
 const loading = ref(false)
 const apiConnected = ref(true)
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
+/** 月切替や社員切替など非同期再取得の完了後にフォームへ反映したい日付の予約枠 */
 const pendingSelectDate = ref<string | null>(todayStr)
 
-// --- 月次サマリー集計 ---
+// =============================================================================
+// 月次サマリー集計（AttendanceView / サイドメニューで共有）
+// =============================================================================
 /** 出勤日数（欠勤・有給休暇を除く登録件数） */
 const workingDaysCount = computed(() =>
   records.value.filter(
@@ -54,21 +77,28 @@ const workingDaysCount = computed(() =>
   ).length
 )
 
+/** 月内の総実働時間（分） */
 const totalWorkingMinutes = computed(() =>
   records.value.reduce((sum, r) => sum + (calcWorkingMinutes(r) ?? 0), 0)
 )
 
+/** 在宅勤務日数（有給休暇は除外） */
 const remoteDaysCount = computed(() =>
   records.value.filter(
     (r) => r.workLocationType === '在宅' && r.attendanceType !== '有給休暇'
   ).length
 )
 
+/** 休暇・半休日数（有給休暇・午前半休・午後半休の合計件数） */
 const leaveDaysCount = computed(() =>
   records.value.filter((r) =>
     ['有給休暇', '午前半休', '午後半休'].includes(r.attendanceType)
   ).length
 )
+
+// =============================================================================
+// 共通 UI 通知・データ取得・セッション操作
+// =============================================================================
 
 /** トースト通知を表示し、一定時間後に自動で消去する */
 function showToast(msg: string, type: 'success' | 'error' = 'success') {
@@ -143,6 +173,7 @@ async function handleLoggedIn(user: User) {
   }
 }
 
+/** ログアウト時・401 セッション切れ時にメモリ上の認証・業務データをすべて初期化する */
 function clearSessionState() {
   loggedInUser.value = null
   users.value = []
@@ -151,11 +182,13 @@ function clearSessionState() {
   records.value = []
 }
 
+/** ログアウト API を呼び出し、成否にかかわらずセッション状態をクリアする */
 async function handleLogout() {
   await logout().catch(() => undefined)
   clearSessionState()
 }
 
+/** 社員の作成・更新・削除後に社員一覧キャッシュとログイン中ユーザー情報を最新化する */
 async function handleUsersUpdated() {
   await loadUsers()
   if (loggedInUser.value) {
@@ -193,6 +226,11 @@ async function ensureAuthChecked() {
   await authCheckPromise
 }
 
+// =============================================================================
+// 年月ナビゲーション
+// =============================================================================
+
+/** 表示月を前月へ切り替える（1月の場合は前年12月へ） */
 function prevMonth() {
   if (currentMonth.value === 1) {
     currentYear.value -= 1
@@ -202,6 +240,7 @@ function prevMonth() {
   }
 }
 
+/** 表示月を翌月へ切り替える（12月の場合は翌年1月へ） */
 function nextMonth() {
   if (currentMonth.value === 12) {
     currentYear.value += 1
@@ -211,6 +250,7 @@ function nextMonth() {
   }
 }
 
+/** 当月へ表示を戻し、当日日付をフォーム選択予約する */
 function goToday() {
   const targetYear = today.getFullYear()
   const targetMonth = today.getMonth() + 1
@@ -220,6 +260,10 @@ function goToday() {
     currentMonth.value = targetMonth
   }
 }
+
+// =============================================================================
+// 共通ローディング・グローバルエラーハンドリング・自動再取得ウォッチャー
+// =============================================================================
 
 /**
  * ローディングフラグの ON/OFF だけを担う共通ラッパー（catch は書かず上位エラーハンドラに委譲する）。
@@ -248,6 +292,7 @@ export function handleGlobalError(err: unknown): void {
 }
 
 // 年・月・対象社員のいずれかが変更されたら自動的に月次勤怠を再取得する
+// （初回ログイン時・セッション復元時に selectedUserId が null → ID へ変わったタイミングでも発火する）
 watch([currentYear, currentMonth, selectedUserId], ([, , newUserId]) => {
   if (newUserId === null) return
   loadMonth()
