@@ -96,6 +96,38 @@ npm run dev
 
 ---
 
+## トラブルシューティング（Windows 環境向け Tips）
+
+### バックエンドのログやエラーメッセージが文字化けする場合
+
+日本語版 Windows のターミナル（PowerShell / コマンドプロンプト）は既定の文字コードが Shift-JIS (CP932) のため、Java / Spring Boot / PostgreSQL が出力する UTF-8 の日本語ログが文字化けすることがあります。
+
+- **その場ですぐ確認したい場合**（実行前に文字コードを UTF-8 へ切り替え）:
+
+```powershell
+chcp 65001
+.\gradlew.bat bootRun
+```
+
+- **VS Code のターミナルを毎回自動で UTF-8 にしたい場合**:  
+  コマンドパレット（`Ctrl + Shift + P`）から「基本設定: ユーザー設定 (JSON) を開く」を選び、以下を追記してターミナルを開き直してください。
+
+```json
+"terminal.integrated.profiles.windows": {
+  "PowerShell (UTF-8)": {
+    "source": "PowerShell",
+    "args": [
+      "-NoExit",
+      "-Command",
+      "chcp 65001 > $null; [Console]::OutputEncoding = [System.Text.Encoding]::UTF8"
+    ]
+  }
+},
+"terminal.integrated.defaultProfile.windows": "PowerShell (UTF-8)"
+```
+
+---
+
 ## ドキュメント
 
 - Web開発・AI開発が初めての方に向けたやさしい解説: [`BEGINNER_GUIDE.md`](BEGINNER_GUIDE.md)
