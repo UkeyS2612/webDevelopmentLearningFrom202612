@@ -15,7 +15,7 @@
 - 終了日付 (`endDate`) ※翌日退勤ボタン付き
 - 休憩時間 (`breakMinutes`) / 深夜休憩 (`lateNightBreakMinutes`)
 - 勤怠区分 (`attendanceType`: 通常勤務 / 有給休暇 / 午前半休 / 午後半休 / 休日出勤 / 欠勤)
-- 在宅区分 (`workLocationType`: 出社 / 在宅 / 外出)
+- 在宅区分 (`workLocationType`: 出社 / 在宅 / 外出) ※有給休暇・欠勤時は不要
 - 備考 (`remarks`)
 
 ---
@@ -30,7 +30,7 @@
 CREATE DATABASE kintai;
 ```
 
-テーブル（`users` / `attendance_records`）と初期ユーザーは、バックエンド起動時に `schema.sql` により自動作成されます。
+テーブル（`role_groups` / `users` / `attendance_records`）と初期権限グループはバックエンド起動時に `schema.sql` により自動作成され、初期ユーザー（管理者 `admin` / 一般 `user`、初期パスワード: `pass1234`、およびページネーション確認用デモ社員500名）は社員データが0件の初期環境のみ `UserDataInitializer` によって自動投入されます。
 
 ### 2. 設定ファイル (`application.yml`) の作成（初回のみ必須）
 
@@ -66,7 +66,7 @@ cd backend
 
 ※ ビルドとテストのみ行う場合は `.\gradlew.bat build`（macOS / Linux は `./gradlew build`）を実行してください。  
 ※ IntelliJ IDEA などで `backend/build.gradle` を開いて `KintaiApplication` を実行してもOKです。  
-起動後、`http://localhost:8080/api/attendances` で待ち受けます。
+起動後、`http://localhost:8080` でバックエンド API を待ち受けます。
 
 ### 4. フロントエンド起動 (Vue 3)
 
@@ -79,3 +79,10 @@ npm run dev
 ブラウザで `http://localhost:5173` を開きます。
 
 ※ `api/openapi.yaml` を変更した際も、バックエンド（Gradle）およびフロントエンド（`npm run dev` / `npm run build`）の実行時に型・インターフェースが自動で再生成されます（手動実行したい場合は `npm run generate:api`）。
+
+---
+
+## ドキュメント
+
+- 画面・DB・API・業務仕様の詳細: [`SPEC.md`](SPEC.md)
+- バックエンド／フロントエンドの自動テスト・運用方針: [`TEST_GUIDE.md`](TEST_GUIDE.md)

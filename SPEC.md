@@ -25,7 +25,7 @@
 ### 2.1 ヘッダー・サイドメニュー
 - **サイドメニュー（ハンバーガーボタン）**: ヘッダー左端のハンバーガーボタンからスライド式のサイドメニューを開閉できる（背景クリック・閉じるボタン・`Esc` キーで閉じる）。
   - 管理者（`canViewAll = true`）は「月次勤務表」、大項目「ユーザー管理（ユーザー一覧・ユーザー登録）」が利用できる。
-  - 一般（`canViewAll = false`）は「月次勤務表」「今月・今日へ移動」「ログアウト」のみ表示される。
+  - 一般（`canViewAll = false`）は「月次勤務表」「今月・今日へ移動」「前月・翌月切替」「ログアウト」のみ表示される。
 - **接続状態インジケータ**: バックエンド API 接続成功時は「API接続中」、未起動・通信不可時は「API未接続」を表示する。
 - **月切替**: 前月 (`<`) / 翌月 (`>`) ボタン、および「今日」ボタンで表示対象年月を切り替える。
 - **ユーザー表示 / 切替**: 管理者（`canViewAll = true`）にはヘッダー右端にユーザー切替プルダウンを表示し、一般（`canViewAll = false`）にはプルダウンを出さず本人名のテキストバッジのみを表示する。
@@ -41,20 +41,20 @@
 - **クイックプリセット**:
   - 通常出社（`09:00` - `18:00` / 休憩 `60` 分 / `通常勤務` / `出社`）
   - 在宅勤務（`09:00` - `18:00` / 休憩 `60` 分 / `通常勤務` / `在宅`）
-  - 有給休暇（時刻なし / 休憩 `0` 分 / `有給休暇` / `出社`）
+  - 有給休暇（時刻なし / 休憩 `0` 分 / `有給休暇` / 在宅区分なし）
 - **入力項目**:
   - 勤務日 (`workDate`) ※別月の日付を指定すると対象月を自動切替して該当日のデータを読み込む
   - 開始時刻 (`startTime`) / 終了時刻 (`endTime`)
   - 終了日付 (`endDate`) ※「翌日退勤」トグルで `workDate + 1日` を切り替え可能
   - 休憩時間 (`breakMinutes`) / 深夜休憩時間 (`lateNightBreakMinutes`)
   - 勤怠区分 (`attendanceType`): `通常勤務` / `有給休暇` / `午前半休` / `午後半休` / `休日出勤` / `欠勤`
-  - 在宅区分 (`workLocationType`): `出社` / `在宅` / `外出`
+  - 在宅区分 (`workLocationType`): `出社` / `在宅` / `外出`（有給休暇・欠勤時は不要・UI上で無効化）
   - 備考 (`remarks`)
 - **登録・更新・削除**:
   - 選択日のレコードが存在しない場合は新規登録 (`POST`)、存在する場合は更新 (`PUT`)・削除 (`DELETE`) を行う。
   - 操作結果はトースト通知で表示する。
 
-### 2.5 ユーザー管理画面群（管理者のみ）
+### 2.4 ユーザー管理画面群（管理者のみ）
 - **ユーザー一覧 (`UserListView.vue`)**: ひらがな先頭2文字による HMAC ブラインドインデックス検索（`GET /api/users/page?page=...&size=...&prefix=...`）および `LIMIT / OFFSET` ページネーション（表示中の1ページ分のみ取得）、ヘッダー右の「ユーザー登録」ボタン、各行の「変更」「削除」ボタンからの画面遷移を行える。
 - **ユーザー登録 (`UserCreateView.vue`)**: 新規ユーザー（氏名・ふりがな（ひらがな）・ログインID・権限グループ・パスワード）を登録する（パスワード欄下に「注意：登録後はパスワードを確認することはできません」を赤字で表示）。
 - **ユーザー修正 (`UserEditView.vue`)**: 左側に「修正前」、右側に「修正後」を並べ、修正後に入力された項目のみを部分更新（`PATCH /api/users/{id}`）する。
@@ -64,7 +64,7 @@
 
 ## 3. データベース仕様
 
-起動時に `backend/src/main/resources/schema.sql` により作成される（`spring.sql.init.mode: always`）。
+起動時に `backend/src/main/resources/schema.sql` によりテーブルと初期権限グループ（`ADMIN` / `GENERAL`）が作成され（`spring.sql.init.mode: always`）、初期ユーザー（`admin` / `user` / デモ社員500名）は `users` テーブルが0件の場合のみ起動時に `UserDataInitializer` によって投入される。
 
 ### `role_groups` テーブル
 
@@ -145,14 +145,16 @@
 
 ### 5.2 入力値の正規化とバリデーション（バックエンド）
 - `breakMinutes`・`lateNightBreakMinutes` が `null` の場合は `0`、`endDate` が `null` の場合は `workDate` で補完する。
+- `attendanceType` が `有給休暇` または `欠勤` の場合は `workLocationType` を `null` へ正規化する。
 - 以下の不正入力は `400 Bad Request`（`{ "message": "..." }`）を返す：
   - `workDate` が未指定
-  - `attendanceType` / `workLocationType` が許可値以外
+  - `attendanceType` が許可値以外
+  - `有給休暇`・`欠勤` 以外の勤怠区分で `workLocationType` が許可値以外
   - `breakMinutes` または `lateNightBreakMinutes` が `0` 未満
   - `endDate` が `workDate` より前
   - `startTime` と `endTime` が両方指定されていて、`endDate + endTime` が `workDate + startTime` より前
 
 ### 5.3 楽観的排他制御
 - **登録時 (`POST`)**: 同一 `workDate` が既に存在する場合は `409 Conflict` を返す。
-- **更新時 (`PUT`)**: リクエストの `updatedAt` が必須（未指定は `400 Bad Request`）。`WHERE id = #{id} AND updated_at = #{updatedAt}` で更新し、更新件数が `0` 件の場合は他操作による更新・削除とみなし `409 Conflict` を返す。
+- **更新時 (`PUT`)**: リクエストの `updatedAt` が必須（未指定は `400 Bad Request`）。`WHERE id = #{id} AND user_id = #{userId} AND updated_at = #{updatedAt}` で更新し、更新件数が `0` 件の場合は他操作による更新・削除とみなし `409 Conflict` を返す。
 - **削除時 (`DELETE`)**: 対象レコードが既に別操作で削除済みの場合は `409 Conflict` を返す。

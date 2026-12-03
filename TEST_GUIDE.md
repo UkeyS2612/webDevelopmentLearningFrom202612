@@ -1,4 +1,4 @@
-# バックエンド テスト仕様・解説書 (`TEST_GUIDE.md`)
+# テスト仕様・解説書 (`TEST_GUIDE.md`)
 
 本ドキュメントは、`backend/src/test/java` 配下にあるテストクラスおよび `frontend/src` 配下の自動テストについて、**「何を検証しているか」「なぜその実装・テスト手法を選んでいるか」「どこが効率的か」**、さらに**人間による手動確認に委ねる領域**を解説するガイドです。
 
@@ -108,6 +108,16 @@
 
 ---
 
+### 2.8 `MapperDbIntegrationTest`（実 PostgreSQL・MyBatis SQL 結合テスト）
+- **対象ファイル**: `backend/src/test/java/.../mapper/MapperDbIntegrationTest.java`
+- **検証内容**:
+  - `UserMapper`: `pgp_sym_encrypt` / `pgp_sym_decrypt` による氏名・ふりがなの暗号化登録と復号取得、`HMAC-SHA256` 先頭2文字ブラインドインデックス検索（`findPage` / `countByPrefixHmac`）、`role_groups` との JOIN 結果。
+  - `AttendanceMapper`: `findByDateRange` による期間検索と昇順ソート、`workLocationType = null`（有給休暇等）の保存・取得、`updateWithOptimisticLock` で古い `updatedAt` は `0` 件・一致時は `1` 件更新されること、`deleteById` による削除。
+- **なぜこのコードか・効率的な点**:
+  - `@SpringBootTest` + **`@Transactional`** を付与しているため、テストごとに実 PostgreSQL へ SQL を発行して検証したあと自動でロールバックされ、既存の DB データを一切汚しません。
+
+---
+
 ## 3. テストコードで意識している効率化パターンまとめ
 
 | パターン | 採用箇所 | メリット |
@@ -117,12 +127,13 @@
 | **`doAnswer` / `argThat`** | `UserServiceTest`, `RoleGroupServiceTest`, `AttendanceSaveServiceTest` | DB 採番をシミュレートしつつ、実際に Mapper へ渡されたオブジェクトの中身（ハッシュ値や保護フィールド）を厳密に検証できる。 |
 | **時刻引数の外出し** | `AttendanceControllerTest` | `now()` を外から渡せる設計にすることで、モックライブラリなしで決定的なテストが書ける。 |
 | **`@WebMvcTest` + `@MockitoBean`** | `WebAuthAndExceptionTest` | DB を起動せずに HTTP リクエスト〜インターセプター〜例外ハンドラの統合動作を高速検証できる。 |
+| **`@SpringBootTest` + `@Transactional`** | `MapperDbIntegrationTest` | 実 PostgreSQL に対して `pgcrypto` や楽観ロック SQL をそのまま検証しつつ、テスト後の自動ロールバックで DB をクリーンに保てる。 |
 
 ---
 
 ## 4. フロントエンド自動テスト（`Vitest`）
 
-フロントエンドは `npm test`（`vitest run`）により、Node.js 上で約 200ms で自動テストを実行できます。
+フロントエンドは `npm test`（`vitest run`）により、約 1〜2 秒（6ファイル / 27テスト）で自動テストを実行できます。
 
 ### 4.1 `attendance.test.ts`（時刻正規化・実働時間計算・表示整形）
 - **対象ファイル**: `frontend/src/types/__tests__/attendance.test.ts`（7テスト）
