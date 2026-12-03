@@ -98,6 +98,7 @@ npm run dev
 
 ## ドキュメント
 
+- Web開発・AI開発が初めての方に向けたやさしい解説: [`BEGINNER_GUIDE.md`](BEGINNER_GUIDE.md)
 - 画面・DB・API・業務仕様の詳細: [`SPEC.md`](SPEC.md)
 - バックエンド／フロントエンドの自動テスト・運用方針: [`TEST_GUIDE.md`](TEST_GUIDE.md)
 
