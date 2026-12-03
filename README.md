@@ -6,11 +6,11 @@
 
 ## 画面イメージ
 
-### 月次勤務表（一覧・新規登録）
-![月次勤務表（一覧・新規登録）](docs/images/attendance_satohanako.jpg)
+### 月次勤務表（初期表示）
+![月次勤務表（初期表示）](docs/images/attendance.jpg)
 
-### 月次勤務表（編集・削除）
-![月次勤務表（編集・削除）](docs/images/attendance.jpg)
+### 月次勤務表（データ入力後）
+![月次勤務表（データ入力後）](docs/images/attendance_satohanako.jpg)
 
 | ログイン画面 | サイドメニュー |
 | --- | --- |
