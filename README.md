@@ -2,6 +2,8 @@
 
 会社の学習用に作成した **Vue 3 + Spring Boot + MyBatis + PostgreSQL** のシンプルな月次勤務表アプリです。
 
+> **Note:** 本 `README.md` や各種ドキュメントを含め、本リポジトリのすべてのソースコードは、制作者の設計・指導のもと AI によって記述されています。
+
 ## 構成
 
 - `api/openapi.yaml`: OpenAPI 3.0.3 API 仕様書（バックエンド Interface/DTO・フロントエンド TypeScript 型の生成元）
@@ -86,3 +88,10 @@ npm run dev
 
 - 画面・DB・API・業務仕様の詳細: [`SPEC.md`](SPEC.md)
 - バックエンド／フロントエンドの自動テスト・運用方針: [`TEST_GUIDE.md`](TEST_GUIDE.md)
+
+---
+
+## ライセンス補足
+
+本リポジトリは [`LICENSE`](LICENSE)（MIT License・英語原文が正式）のもとで公開しています。  
+著作権表示と許諾表示を残すことで、学習・職業訓練・商用利用・改変・再配布を自由に行っていただけます（無保証・自己責任でのご利用となります）。
