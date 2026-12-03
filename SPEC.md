@@ -158,3 +158,28 @@
 - **登録時 (`POST`)**: 同一 `workDate` が既に存在する場合は `409 Conflict` を返す。
 - **更新時 (`PUT`)**: リクエストの `updatedAt` が必須（未指定は `400 Bad Request`）。`WHERE id = #{id} AND user_id = #{userId} AND updated_at = #{updatedAt}` で更新し、更新件数が `0` 件の場合は他操作による更新・削除とみなし `409 Conflict` を返す。
 - **削除時 (`DELETE`)**: 対象レコードが既に別操作で削除済みの場合は `409 Conflict` を返す。
+
+---
+
+## 6. Web 公開・本番運用（AWS）に向けた推奨構成メモ
+
+本アプリは学習・ローカル検証用の最小構成として実装されている。インターネット公開や実務運用へ移行する場合は、以下の構成へ拡張することを推奨する。
+
+### 6.1 ホスティング・ネットワーク構成
+- **フロントエンド**: Vue ビルド成果物（静的ファイル）を **Amazon S3 ＋ Amazon CloudFront** で配信する。
+- **バックエンド**: Spring Boot アプリケーションは OS 管理不要の **AWS ECS Fargate** 上で稼働させる（CloudFront 配下に S3 とバックエンドを並べて同一オリジン構成とするのが望ましい）。
+- **データベース**: PostgreSQL は **Amazon RDS** または **Amazon Aurora PostgreSQL**（負荷変動に応じたスケールがしやすい Aurora Serverless v2 も有力。いずれもプライベートサブネット配置・パブリックアクセス不可）で運用する。
+- **接続先 URL の隠蔽**: **Amazon Route 53 プライベートホストゾーン** に内部向けホスト名を定義し、VPC 内のみで名前解決を行うことで、DB エンドポイント等を外部公開・コードへ直接記載しない構成とする。
+
+### 6.2 認証・認可・ユーザー利用可否判定（Cognito Hosted UI × BFF）
+- **パスワード管理の完全委譲**: パスワード認証・パスワード管理はアプリ側で持たず、**Amazon Cognito Hosted UI** へ委譲する（本番移行時は現在の `users.password_hash` カラムは不要となる）。
+- **Authorization Code Flow ＋ `HttpOnly` Cookie（BFF パターン）**:
+  - ブラウザは Cognito Hosted UI でログイン後、**認可コード（Authorization Code）** 付きでバックエンドへリダイレクトする。
+  - バックエンドが Cognito トークンエンドポイントと通信して JWT（Access / ID / Refresh Token）へ引き換え、ブラウザには **`HttpOnly` / `Secure` / `SameSite` Cookie** として返却する（JavaScript からトークンを直接参照・延長させない）。
+- **毎リクエスト時の共通 JWT 検証と利用可否判定**:
+  - バックエンド共通のインターセプター／フィルタで、**すべての保護対象 API リクエストごとに** JWT の署名・有効期限検証、必要に応じたトークン延長（リフレッシュ）、およびアプリ側 DB を参照したユーザー利用可否判定を行う。
+  - **現在の `users` テーブルとの差分**: 現時点の `users` テーブルには最小構成のため利用可否フラグ（例: `is_active`）や Cognito の不変ユーザーID（`sub`）カラムを設けていない。本番運用時はこれらを追加し、Cognito 上で認証済みであってもアプリ側 DB で無効化されているユーザーは API 側で確実に遮断（`403 Forbidden` 等）する。
+
+### 6.3 秘密情報・鍵管理（パスワードレス＆非平文注入）
+- **IAM データベース認証（RDS / Aurora）**: DB 接続用の静的パスワードを持たず、ECS Fargate のタスクロール（IAM）を用いて一時認証トークンを発行して RDS / Aurora へ認可・接続する。
+- **平文注入の回避と AWS KMS の活用**: Secrets Manager 等に秘密情報を保管しても、コンテナの環境変数へ注入した時点では平文として扱われるリスクが残る。そのため、DB パスワードを IAM 認証で排除するのに加え、現在の `CryptoHelper`（氏名暗号化・HMAC 計算）相当の鍵管理・暗号処理も、平文鍵の環境変数注入を避けて **AWS KMS**（エンベロープ暗号化や KMS API による暗号化・復号 / `GenerateMac` 等）へ移行することを推奨する。
