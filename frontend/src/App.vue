@@ -305,7 +305,7 @@ onUnmounted(() => {
 .app-shell {
   max-width: 1360px;
   margin: 0 auto;
-  padding: 24px 24px 48px;
+  padding: 14px 24px 40px;
 }
 
 /* Toast */
@@ -347,7 +347,7 @@ onUnmounted(() => {
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 16px;
-  margin-bottom: 22px;
+  margin-bottom: 14px;
 }
 
 .brand {

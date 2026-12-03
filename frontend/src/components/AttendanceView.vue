@@ -600,7 +600,7 @@ function selectedDateLabel(dateStr: string): string {
             <textarea
               id="remarks"
               v-model="form.remarks"
-              rows="2"
+              rows="1"
               placeholder="作業内容や連絡事項など..."
             />
           </div>
@@ -638,14 +638,14 @@ function selectedDateLabel(dateStr: string): string {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
-  margin-bottom: 20px;
+  margin-bottom: 14px;
 }
 
 .kpi-card {
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 16px 18px;
+  padding: 12px 16px;
   border-radius: var(--radius-md);
   background: var(--surface);
   backdrop-filter: blur(12px);
@@ -960,15 +960,15 @@ function selectedDateLabel(dateStr: string): string {
 /* Sticky Form Card */
 .form-card {
   position: sticky;
-  top: 20px;
-  padding: 20px 22px 22px;
+  top: 14px;
+  padding: 16px 20px 16px;
 }
 
 .form-header {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  margin-bottom: 14px;
+  margin-bottom: 8px;
 }
 
 .form-eyebrow {
@@ -998,7 +998,7 @@ function selectedDateLabel(dateStr: string): string {
   display: flex;
   gap: 6px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  margin-bottom: 10px;
 }
 
 .preset-btn {
@@ -1025,7 +1025,7 @@ function selectedDateLabel(dateStr: string): string {
 .entry-form {
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  gap: 8px;
 }
 
 .field-row {
@@ -1037,7 +1037,7 @@ function selectedDateLabel(dateStr: string): string {
 .field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .label-row {
@@ -1081,7 +1081,7 @@ function selectedDateLabel(dateStr: string): string {
 .field select,
 .field textarea {
   width: 100%;
-  padding: 9px 11px;
+  padding: 7px 10px;
   border-radius: var(--radius-sm);
   border: 1px solid rgba(148, 163, 184, 0.32);
   background: var(--surface-solid);
@@ -1145,7 +1145,7 @@ function selectedDateLabel(dateStr: string): string {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 8px 12px;
   border-radius: var(--radius-sm);
   background: linear-gradient(135deg, rgba(79, 70, 229, 0.08), rgba(59, 130, 246, 0.08));
   font-size: 13px;

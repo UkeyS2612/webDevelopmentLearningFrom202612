@@ -4,6 +4,15 @@
 
 > **Note:** 本 `README.md` や各種ドキュメントを含め、本リポジトリのすべてのソースコードは、制作者の設計・指導のもと AI によって記述されています。
 
+## 画面イメージ
+
+### 月次勤務表
+![月次勤務表](docs/images/attendance.jpg)
+
+| ログイン画面 | サイドメニュー |
+| --- | --- |
+| ![ログイン画面](docs/images/login.jpg) | ![サイドメニュー](docs/images/sidemenu.jpg) |
+
 ## 構成
 
 - `api/openapi.yaml`: OpenAPI 3.0.3 API 仕様書（バックエンド Interface/DTO・フロントエンド TypeScript 型の生成元）
