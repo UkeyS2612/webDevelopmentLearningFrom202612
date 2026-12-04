@@ -79,6 +79,7 @@ cd backend
 ```
 
 ※ ビルドとテストのみ行う場合は `.\gradlew.bat build`（macOS / Linux は `./gradlew build`）を実行してください。  
+※ ビルド時や IDE 上で `backend/build/generated/openapi/` 配下に「不使用 import（未使用インポート）」の警告が出ることがありますが、OpenAPI Generator のテンプレート仕様によるものであり、動作やビルドには影響ありません（手動で編集しても再生成時に上書きされます）。  
 ※ IntelliJ IDEA などで `backend/build.gradle` を開いて `KintaiApplication` を実行してもOKです。  
 起動後、`http://localhost:8080` でバックエンド API を待ち受けます。
 

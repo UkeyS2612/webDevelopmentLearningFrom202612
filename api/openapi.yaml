@@ -1,3 +1,6 @@
+# 注意: 本ファイルから OpenAPI Generator (openApiGenerate) で自動生成される Java コード
+# （backend/build/generated/openapi/）には、テンプレートの仕様上、未使用の import 文が含まれます。
+# ビルドや実行動作には影響しないため、そのまま無視してください（手動修正しても再生成時に上書きされます）。
 openapi: 3.0.3
 info:
   title: KINTAI 勤怠管理システム API
@@ -210,6 +213,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
+        '409':
+          description: 重複エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     patch:
       tags:
         - Master
@@ -235,6 +244,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
+        '409':
+          description: 重複エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags:
         - Master
@@ -284,6 +299,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoleGroupResponse'
+        '409':
+          description: 重複エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/role-groups/{id}:
     put:
@@ -311,6 +332,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoleGroupResponse'
+        '409':
+          description: 重複エラー
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     delete:
       tags:
         - Master
