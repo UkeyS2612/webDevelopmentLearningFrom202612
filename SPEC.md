@@ -181,6 +181,8 @@
 - **Authorization Code Flow ＋ `HttpOnly` Cookie（BFF パターン）**:
   - ブラウザは Cognito Hosted UI でログイン後、**認可コード（Authorization Code）** 付きでバックエンドへリダイレクトする。
   - バックエンドが Cognito トークンエンドポイントと通信して JWT（Access / ID / Refresh Token）へ引き換え、ブラウザには **`HttpOnly` / `Secure` / `SameSite` Cookie** として返却する（JavaScript からトークンを直接参照・延長させない）。
+- **CSRF 対策の併用（多層防御）**:
+  - Cookie ベースの BFF 認証では `SameSite` 属性に加えて、状態変更リクエスト（`POST` / `PUT` / `PATCH` / `DELETE`）に対する **CSRF トークン検証**（例：Double Submit Cookie パターンや Spring Security による `X-XSRF-TOKEN` ヘッダ検証等）を併用し、クロスサイトリクエストフォージェリを多層で防止する。
 - **毎リクエスト時の共通 JWT 検証と利用可否判定**:
   - バックエンド共通のインターセプター／フィルタで、**すべての保護対象 API リクエストごとに** JWT の署名・有効期限検証、必要に応じたトークン延長（リフレッシュ）、およびアプリ側 DB を参照したユーザー利用可否判定を行う。
   - **現在の `users` テーブルとの差分**: 現時点の `users` テーブルには最小構成のため利用可否フラグ（例: `is_active`）や Cognito の不変ユーザーID（`sub`）カラムを設けていない。本番運用時はこれらを追加し、Cognito 上で認証済みであってもアプリ側 DB で無効化されているユーザーは API 側で確実に遮断（`403 Forbidden` 等）する。
