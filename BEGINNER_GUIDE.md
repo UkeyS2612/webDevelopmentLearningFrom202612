@@ -171,6 +171,10 @@ KINTAI では「見た目」「通信」「業務ルール」「DB保存」を�
 
 つまり、**「Java 側で呼ばれているメソッドの SQL 本体を見たいときは、`backend/src/main/resources/mapper/` にある同名の `.xml` ファイルを開いて同じメソッド名の `id` を探す」**と覚えておけば、迷わず処理を追えるようになります。
 
+また、DB のカラム名（例：`work_date` のようなスネークケース）と Java のフィールド名（例：[`AttendanceRecord.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/entity/AttendanceRecord.java) の `workDate` のようなキャメルケース）は表記が異なりますが、[`application.yml.example`](backend/src/main/resources/application.yml.example) で `mybatis.configuration.map-underscore-to-camel-case: true` を設定しているため、XML に変換用の `<resultMap>` を長々と書かなくても自動で値が詰め替えられます。
+
+> **参考**: MyBatis の `<if>` を使った条件分岐（動的 SQL）や XML の書き方を詳しく知りたい場合は、[MyBatis 公式ドキュメント（日本語：動的 SQL）](https://mybatis.org/mybatis-3/ja/dynamic-sql.html) が具体例つきで非常に読みやすくまとまっているのでおすすめです（※ 外部サイトのため、将来リンク切れになっていたらごめんなさい）。
+
 ---
 
 ## 4. AI にお願いするときのコツ（このアプリを壊さず育てる進め方）
