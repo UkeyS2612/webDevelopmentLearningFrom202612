@@ -40,16 +40,6 @@ public class CryptoHelper {
     }
 
     /**
-     * 氏名（空白除去後）の HMAC-SHA256 ハッシュ値を計算する（完全一致・重複チェック用）。
-     *
-     * @param name 社員氏名
-     * @return 16進文字列の HMAC-SHA256 ダイジェスト
-     */
-    public String computeNameHmac(String name) {
-        return hmacSha256Hex(normalize(name));
-    }
-
-    /**
      * 検索文字列の先頭2文字（空白除去後）の HMAC-SHA256 ハッシュ値を計算する。
      * DB の暗号化カラムを直接 LIKE 検索できないため、先頭2文字のブラインドインデックスで絞り込む用途に使う。
      *

@@ -95,7 +95,6 @@ public class UserDataInitializer implements ApplicationRunner {
         User user = new User();
         user.setName(name);
         user.setNameKana(nameKana);
-        user.setNameHmac(cryptoHelper.computeNameHmac(name));
         user.setNamePrefixHmac(cryptoHelper.computePrefixHmac(nameKana));
         user.setLoginId(loginId);
         user.setPasswordHash(passwordHash);

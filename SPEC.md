@@ -83,7 +83,6 @@
 | `id` | `BIGSERIAL` | `PRIMARY KEY` | 主キー |
 | `name_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化した氏名（初期値: `管理 太郎`, `一般 花子`） |
 | `name_kana_encrypted` | `BYTEA` | `NOT NULL` | `pgcrypto` (`pgp_sym_encrypt`) で暗号化したふりがな（初期値: `かんりたろう`, `いっぱんはなこ`） |
-| `name_hmac` | `VARCHAR(64)` | `NOT NULL UNIQUE` | 氏名全文の `HMAC-SHA256`（重複チェック用） |
 | `name_prefix_hmac` | `VARCHAR(64)` | `NOT NULL` | ふりがな先頭2文字の `HMAC-SHA256`（ブラインドインデックス検索用） |
 | `login_id` | `VARCHAR(100)` | `NOT NULL UNIQUE` | ログインID（初期値: `admin`, `user`） |
 | `password_hash` | `VARCHAR(255)` | `NULL` 可 | BCrypt ハッシュ化パスワード（初期値 `pass1234`） |

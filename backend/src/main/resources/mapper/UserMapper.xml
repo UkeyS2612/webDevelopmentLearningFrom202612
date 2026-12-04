@@ -9,7 +9,6 @@
         u.id,
         pgp_sym_decrypt(u.name_encrypted, #{cryptoKey}) AS name,
         pgp_sym_decrypt(u.name_kana_encrypted, #{cryptoKey}) AS name_kana,
-        u.name_hmac,
         u.name_prefix_hmac,
         u.login_id,
         u.password_hash,
@@ -69,12 +68,6 @@
         WHERE u.login_id = #{loginId}
     </select>
 
-    <select id="findByNameHmac" resultType="User">
-        SELECT <include refid="SelectColumns" />
-        <include refid="FromWithRole" />
-        WHERE u.name_hmac = #{nameHmac}
-    </select>
-
     <select id="countAll" resultType="int">
         SELECT COUNT(*)
         FROM users
@@ -87,11 +80,10 @@
     </select>
 
     <insert id="insert" useGeneratedKeys="true" keyProperty="user.id">
-        INSERT INTO users (name_encrypted, name_kana_encrypted, name_hmac, name_prefix_hmac, login_id, password_hash, role_group_id, created_at)
+        INSERT INTO users (name_encrypted, name_kana_encrypted, name_prefix_hmac, login_id, password_hash, role_group_id, created_at)
         VALUES (
             pgp_sym_encrypt(#{user.name}, #{cryptoKey}),
             pgp_sym_encrypt(#{user.nameKana}, #{cryptoKey}),
-            #{user.nameHmac},
             #{user.namePrefixHmac},
             #{user.loginId},
             #{user.passwordHash},
@@ -106,7 +98,6 @@
         SET
             name_encrypted = pgp_sym_encrypt(#{user.name}, #{cryptoKey}),
             name_kana_encrypted = pgp_sym_encrypt(#{user.nameKana}, #{cryptoKey}),
-            name_hmac = #{user.nameHmac},
             name_prefix_hmac = #{user.namePrefixHmac},
             login_id = #{user.loginId},
             role_group_id = #{user.roleGroupId}

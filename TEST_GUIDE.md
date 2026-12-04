@@ -54,7 +54,7 @@
 ### 2.3 `UserServiceTest`（社員マスタ・暗号化検索・ページング）
 - **対象ファイル**: `backend/src/test/java/.../service/UserServiceTest.java`
 - **検証内容**:
-  - `create`: パスワードの BCrypt ハッシュ化、ふりがなひらがなチェック（カタカナ拒否）、`nameHmac` / `namePrefixHmac` の計算、ログインID重複時の `409 Conflict`。
+  - `create`: パスワードの BCrypt ハッシュ化、ふりがなひらがなチェック（カタカナ拒否）、`namePrefixHmac` の計算、ログインID重複時の `409 Conflict`（同姓同名は許可）。
   - `findAll`: ひらがな先頭2文字の `HMAC-SHA256` による検索と、ひらがな以外の検索語拒否（`400`）。
   - `findPage`: 総件数とページ番号・サイズから `totalPages` と `OFFSET` が正しく算出されること。
   - `update` / `delete`: 指定項目のみの部分更新（未指定項目やパスワード未変更時の既存維持）、全項目未入力エラー、勤怠データあり社員の削除防止。

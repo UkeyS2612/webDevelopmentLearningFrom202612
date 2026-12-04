@@ -45,8 +45,6 @@ public final class ErrorMessages {
             "ログインIDは必須です。";
     public static final String PASSWORD_REQUIRED =
             "パスワードは必須です。";
-    public static final String USER_NAME_ALREADY_EXISTS =
-            "この氏名は既に登録されています。";
     public static final String LOGIN_ID_ALREADY_EXISTS =
             "このログインIDは既に使用されています。";
     public static final String USER_HAS_ATTENDANCE_RECORDS =

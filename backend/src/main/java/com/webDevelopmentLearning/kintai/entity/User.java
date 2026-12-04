@@ -17,9 +17,6 @@ public class User {
     private String name;
     /** 社員ふりがな・ひらがな（DB上は pgcrypto で暗号化保存） */
     private String nameKana;
-    /** 氏名完全一致検索用の HMAC-SHA256 ブラインドインデックス */
-    @JsonIgnore
-    private String nameHmac;
     /** ふりがな先頭2文字の前方一致検索用 HMAC-SHA256 ブラインドインデックス */
     @JsonIgnore
     private String namePrefixHmac;

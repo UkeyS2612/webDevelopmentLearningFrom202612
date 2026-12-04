@@ -50,7 +50,6 @@ class UserServiceTest {
         req.setRoleGroupId(2L);
 
         when(roleGroupMapper.findById(2L)).thenReturn(new RoleGroup());
-        when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(null);
         when(userMapper.findByLoginId("taro", "kintai-dev-secret-key")).thenReturn(null);
         doAnswer(inv -> {
             User u = inv.getArgument(0);
@@ -73,7 +72,6 @@ class UserServiceTest {
                 u.getPasswordHash() != null
                         && passwordEncoder.matches("secret123", u.getPasswordHash())
                         && "てすとたろう".equals(u.getNameKana())
-                        && u.getNameHmac() != null && u.getNameHmac().length() == 64
                         && u.getNamePrefixHmac() != null && u.getNamePrefixHmac().length() == 64
                         && u.getNamePrefixHmac().equals(cryptoHelper.computePrefixHmac("てす"))
                         && Long.valueOf(2L).equals(u.getRoleGroupId())
@@ -104,7 +102,6 @@ class UserServiceTest {
 
         User existing = new User();
         existing.setId(1L);
-        when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(null);
         when(userMapper.findByLoginId("admin", "kintai-dev-secret-key")).thenReturn(existing);
 
         assertThrows(OptimisticLockConflictException.class, () -> userService.create(req));
@@ -148,7 +145,6 @@ class UserServiceTest {
 
         when(userMapper.findById(2L, "kintai-dev-secret-key")).thenReturn(existing);
         when(roleGroupMapper.findById(2L)).thenReturn(new RoleGroup());
-        when(userMapper.findByNameHmac(anyString(), eq("kintai-dev-secret-key"))).thenReturn(existing);
         when(userMapper.findByLoginId("user", "kintai-dev-secret-key")).thenReturn(existing);
 
         UserUpdateRequest req = new UserUpdateRequest();

@@ -26,7 +26,6 @@ CREATE TABLE IF NOT EXISTS users (
     id BIGSERIAL PRIMARY KEY,
     name_encrypted BYTEA NOT NULL,
     name_kana_encrypted BYTEA NOT NULL,
-    name_hmac VARCHAR(64) NOT NULL,
     name_prefix_hmac VARCHAR(64) NOT NULL,
     login_id VARCHAR(100) NOT NULL,
     password_hash VARCHAR(255),
@@ -34,8 +33,9 @@ CREATE TABLE IF NOT EXISTS users (
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE UNIQUE INDEX IF NOT EXISTS uq_users_name_hmac
-    ON users (name_hmac);
+-- 同姓同名の社員を登録可能にするため、既存環境の旧 name_hmac インデックス・カラムを削除
+DROP INDEX IF EXISTS uq_users_name_hmac;
+ALTER TABLE users DROP COLUMN IF EXISTS name_hmac;
 
 CREATE INDEX IF NOT EXISTS idx_users_name_prefix_hmac
     ON users (name_prefix_hmac);
@@ -79,7 +79,6 @@ COMMENT ON TABLE users IS '社員マスター';
 COMMENT ON COLUMN users.id IS '社員ID';
 COMMENT ON COLUMN users.name_encrypted IS '氏名（暗号化）';
 COMMENT ON COLUMN users.name_kana_encrypted IS 'ふりがな（暗号化）';
-COMMENT ON COLUMN users.name_hmac IS '氏名HMAC（重複チェック用）';
 COMMENT ON COLUMN users.name_prefix_hmac IS 'ふりがな先頭2文字HMAC（検索用）';
 COMMENT ON COLUMN users.login_id IS 'ログインID';
 COMMENT ON COLUMN users.password_hash IS 'パスワードハッシュ';

@@ -52,7 +52,6 @@ class MapperDbIntegrationTest {
         User user = new User();
         user.setName(uniqueName);
         user.setNameKana(uniqueKana);
-        user.setNameHmac(cryptoHelper.computeNameHmac(uniqueName));
         user.setNamePrefixHmac(cryptoHelper.computePrefixHmac(uniqueKana));
         user.setLoginId("it_user_" + suffix);
         user.setPasswordHash("dummy_hash");
@@ -61,6 +60,17 @@ class MapperDbIntegrationTest {
         int inserted = userMapper.insert(user, cryptoHelper.getCryptoKey());
         assertEquals(1, inserted);
         assertNotNull(user.getId());
+
+        // 同姓同名の別ユーザー（ログインIDのみ異なる）も登録できることを確認
+        User sameNameUser = new User();
+        sameNameUser.setName(uniqueName);
+        sameNameUser.setNameKana(uniqueKana);
+        sameNameUser.setNamePrefixHmac(cryptoHelper.computePrefixHmac(uniqueKana));
+        sameNameUser.setLoginId("it_user_same_name_" + suffix);
+        sameNameUser.setPasswordHash("dummy_hash");
+        sameNameUser.setRoleGroupId(general.getId());
+        assertEquals(1, userMapper.insert(sameNameUser, cryptoHelper.getCryptoKey()));
+        assertNotNull(sameNameUser.getId());
 
         User found = userMapper.findById(user.getId(), cryptoHelper.getCryptoKey());
         assertNotNull(found);
@@ -83,7 +93,6 @@ class MapperDbIntegrationTest {
         User user = new User();
         user.setName("勤怠 検証" + suffix);
         user.setNameKana("きんたいけんしょう" + suffix);
-        user.setNameHmac(cryptoHelper.computeNameHmac(user.getName()));
         user.setNamePrefixHmac(cryptoHelper.computePrefixHmac(user.getNameKana()));
         user.setLoginId("it_kintai_" + suffix);
         user.setPasswordHash("dummy_hash");

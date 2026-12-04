@@ -52,11 +52,6 @@ public interface UserMapper {
     User findByLoginId(@Param("loginId") String loginId, @Param("cryptoKey") String cryptoKey);
 
     /**
-     * 氏名 HMAC で社員を1件取得する（氏名の重複チェック用）。
-     */
-    User findByNameHmac(@Param("nameHmac") String nameHmac, @Param("cryptoKey") String cryptoKey);
-
-    /**
      * 全社員数を取得する（最後の1名削除防止チェック用）。
      */
     int countAll();

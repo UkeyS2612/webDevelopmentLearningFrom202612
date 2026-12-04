@@ -19,7 +19,7 @@ import java.util.List;
 
 /**
  * 社員マスタの検索・ページング取得・登録・更新・削除を行うサービス。
- * 個人情報保護のため氏名・ふりがなは DB 上で暗号化し、検索・重複チェックには HMAC ブラインドインデックスを用いる。
+ * 個人情報保護のため氏名・ふりがなは DB 上で暗号化し、検索には HMAC ブラインドインデックスを用いる。
  */
 @Service
 @Transactional
@@ -95,7 +95,7 @@ public class UserService {
         String loginId = trimOrNull(req.getLoginId());
         String password = req.getPassword();
 
-        String nameHmac = validateNameAndLoginId(name, loginId, null);
+        validateNameAndLoginId(name, loginId, null);
         validateRoleGroup(req.getRoleGroupId());
         if (password == null || password.isBlank()) {
             throw new IllegalArgumentException(ErrorMessages.PASSWORD_REQUIRED);
@@ -104,7 +104,6 @@ public class UserService {
         User user = new User();
         user.setName(name);
         user.setNameKana(nameKana);
-        user.setNameHmac(nameHmac);
         user.setNamePrefixHmac(cryptoHelper.computePrefixHmac(nameKana));
         user.setLoginId(loginId);
         user.setPasswordHash(passwordEncoder.encode(password));
@@ -137,7 +136,7 @@ public class UserService {
         String name = rawName != null ? rawName : existing.getName();
         String nameKana = rawNameKana != null ? validateHiragana(rawNameKana) : existing.getNameKana();
         String loginId = rawLoginId != null ? rawLoginId : existing.getLoginId();
-        String nameHmac = validateNameAndLoginId(name, loginId, id);
+        validateNameAndLoginId(name, loginId, id);
         Long roleGroupId = rawRoleGroupId != null ? rawRoleGroupId : existing.getRoleGroupId();
         validateRoleGroup(roleGroupId);
 
@@ -145,7 +144,6 @@ public class UserService {
         updated.setId(id);
         updated.setName(name);
         updated.setNameKana(nameKana);
-        updated.setNameHmac(nameHmac);
         updated.setNamePrefixHmac(cryptoHelper.computePrefixHmac(nameKana));
         updated.setLoginId(loginId);
         updated.setRoleGroupId(roleGroupId);
@@ -182,7 +180,7 @@ public class UserService {
         }
     }
 
-    private String validateNameAndLoginId(String name, String loginId, Long selfId) {
+    private void validateNameAndLoginId(String name, String loginId, Long selfId) {
         if (name == null) {
             throw new IllegalArgumentException(ErrorMessages.USER_NAME_REQUIRED);
         }
@@ -190,16 +188,10 @@ public class UserService {
             throw new IllegalArgumentException(ErrorMessages.LOGIN_ID_REQUIRED);
         }
         String key = cryptoHelper.getCryptoKey();
-        String nameHmac = cryptoHelper.computeNameHmac(name);
-        User sameName = userMapper.findByNameHmac(nameHmac, key);
-        if (sameName != null && !sameName.getId().equals(selfId)) {
-            throw new OptimisticLockConflictException(ErrorMessages.USER_NAME_ALREADY_EXISTS);
-        }
         User sameLoginId = userMapper.findByLoginId(loginId, key);
         if (sameLoginId != null && !sameLoginId.getId().equals(selfId)) {
             throw new OptimisticLockConflictException(ErrorMessages.LOGIN_ID_ALREADY_EXISTS);
         }
-        return nameHmac;
     }
 
     private String normalizeHiraganaRequired(String value) {
