@@ -159,6 +159,18 @@ KINTAI では「見た目」「通信」「業務ルール」「DB保存」を�
 
 このアプリでは、そうした現場のしがらみも最初から回避できるよう、あえて `@Valid` を使わずに [`ErrorMessages.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/constant/ErrorMessages.java) 1ファイルへすべてのメッセージをまとめ、Service 層と [`GlobalExceptionHandler.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/exception/GlobalExceptionHandler.java) で素直に返す設計を選んでいます。
 
+### なぜ Java の Mapper から SQL（XML）へコードジャンプできないの？（MyBatis の仕組み）
+
+コードを読んでいて、Service から [`AttendanceMapper.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/mapper/AttendanceMapper.java) のメソッドをコードジャンプ（`Ctrl + クリック` や、VS Code の `F12`・`Ctrl + F12`、Eclipse の `F3` など）で辿ろうとすると、「実装クラスが見つからない」「インターフェースの定義までしか飛べない」と迷子になることがあります。
+
+通常の Java ではインターフェースの実装クラス（`...Impl.java`）を書くことが多いのですが、**MyBatis では実装クラスを人間が書きません**。アプリ起動時に MyBatis が裏側で自動的に代理クラス（プロキシ）を生成し、Java のインターフェースと XML ファイルの SQL を次の 3つの目印で結びつけています。
+
+1. **XML ファイルの場所**: [`application.yml.example`](backend/src/main/resources/application.yml.example)（ローカルでは `application.yml`）の `mybatis.mapper-locations`（`classpath:mapper/*.xml`）で、読み込む XML ファイルを指定しています。
+2. **`namespace` の一致**: XML 側（例：[`AttendanceMapper.xml`](backend/src/main/resources/mapper/AttendanceMapper.xml)）の `<mapper namespace="...AttendanceMapper">` に、対応する Java インターフェースの完全なクラス名を書きます。
+3. **`id` とメソッド名の一致**: XML 内の `<select id="findByDateRange">` の `id` と、Java インターフェースのメソッド名（`findByDateRange`）を一致させます。
+
+つまり、**「Java 側で呼ばれているメソッドの SQL 本体を見たいときは、`backend/src/main/resources/mapper/` にある同名の `.xml` ファイルを開いて同じメソッド名の `id` を探す」**と覚えておけば、迷わず処理を追えるようになります。
+
 ---
 
 ## 4. AI にお願いするときのコツ（このアプリを壊さず育てる進め方）
