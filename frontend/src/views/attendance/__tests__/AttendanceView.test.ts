@@ -180,4 +180,30 @@ describe('AttendanceView.vue', () => {
     expect(downloadAttendanceExcelMock).toHaveBeenCalledWith(1, 2026, 12)
     expect(showToastMock).toHaveBeenCalledWith('2026年12月の Excel を出力しました')
   })
+
+  it('データがないユーザーからデータがあるユーザーへ切り替えると更新ボタンに切り替わる', async () => {
+    recordsRef.value = []
+    const wrapper = mount(AttendanceView)
+    await flushPromises()
+
+    expect(wrapper.find('button[type="submit"]').text()).toContain('登録する')
+
+    // 社員を切り替える（API 応答前のタイミングを経由する）
+    selectedUserIdRef.value = 2
+    await flushPromises()
+
+    // 切り替え先ユーザーの勤怠データが到着
+    recordsRef.value = [
+      {
+        ...existingRecord,
+        id: 20,
+        userId: 2,
+        workDate: '2026-12-03',
+      },
+    ]
+    await flushPromises()
+
+    expect(wrapper.find('button[type="submit"]').text()).toContain('更新する')
+    expect(wrapper.find('button[aria-label="削除"]').exists()).toBe(true)
+  })
 })

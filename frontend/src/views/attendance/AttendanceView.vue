@@ -88,15 +88,15 @@ const recordMap = computed(() => {
   return map
 })
 
-// 月次データ再取得後、予約されていた日付（pendingSelectDate）があればフォームに反映する。
-// 別月移動・社員切替時は API 応答完了を待ってからフォームを更新する必要があるため、予約フラグ経由で同期する。
+// 月次データ再取得後、予約されていた日付（なければ現在選択中の日付）でフォームを同期する。
+// pendingSelectDate 自体の変化で発火すると API 応答完了前の古い records で消費されてしまうため、
+// records の変化のみを監視する。
 watch(
-  [records, pendingSelectDate],
-  ([, target]) => {
-    if (target) {
-      pendingSelectDate.value = null
-      selectDate(target)
-    }
+  records,
+  () => {
+    const target = pendingSelectDate.value || form.workDate || todayStr
+    pendingSelectDate.value = null
+    selectDate(target)
   },
   { immediate: true }
 )
