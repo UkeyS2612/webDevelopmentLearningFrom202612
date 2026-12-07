@@ -18,7 +18,7 @@ vi.mock('../../composables/useAppState', () => ({
   }),
 }))
 
-vi.mock('../../api/attendanceApi', () => ({
+vi.mock('../../api/apiClient', () => ({
   setUnauthorizedHandler: (handler: () => void) => {
     capturedUnauthorizedHandler = handler
   },

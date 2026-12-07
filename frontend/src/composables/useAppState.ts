@@ -11,8 +11,8 @@
  *      自動的に `loadMonth()` を実行して月次勤怠データ（`records`）を取得する
  */
 import { computed, ref, watch, type Ref } from 'vue'
+import { OptimisticLockError } from '../api/apiClient'
 import {
-  OptimisticLockError,
   fetchCurrentUser,
   fetchMonthlyAttendances,
   fetchRoleGroups,

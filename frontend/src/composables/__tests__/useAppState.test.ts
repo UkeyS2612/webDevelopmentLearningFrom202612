@@ -137,7 +137,7 @@ describe('useAppState', () => {
 
   it('handleGlobalError は楽観的ロック競合時にトースト表示と最新データの再取得を行う', async () => {
     fetchMonthlyAttendancesMock.mockResolvedValue([])
-    const { OptimisticLockError } = await import('../../api/attendanceApi')
+    const { OptimisticLockError } = await import('../../api/apiClient')
     const { handleGlobalError, useAppState } = await import('../useAppState')
     const state = useAppState()
 

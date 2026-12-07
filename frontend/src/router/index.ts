@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import { setUnauthorizedHandler } from '../api/attendanceApi'
+import { setUnauthorizedHandler } from '../api/apiClient'
 import AttendanceView from '../views/attendance/AttendanceView.vue'
 import LoginView from '../views/LoginView.vue'
 import UserCreateView from '../views/UserCreateView.vue'
@@ -81,7 +81,7 @@ router.beforeEach(async (to) => {
   return true
 })
 
-// API 通信層（attendanceApi.ts）で 401（セッション切れ）を検知した際のコールバックを登録する。
+// API 通信基盤（apiClient.ts）で 401（セッション切れ）を検知した際のコールバックを登録する。
 // API 層から router を直接 import すると循環参照になりやすいため、コールバック登録方式で疎結合にしている。
 setUnauthorizedHandler(() => {
   const { clearSessionState } = useAppState()

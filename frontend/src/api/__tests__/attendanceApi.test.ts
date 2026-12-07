@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ERROR_MESSAGES } from '../../constants/errorMessages'
 import type { AttendanceFormState } from '../../types/attendance'
+import { OptimisticLockError, setUnauthorizedHandler } from '../apiClient'
 import {
-  OptimisticLockError,
   deleteAttendance,
   fetchUsers,
   saveAttendance,
-  setUnauthorizedHandler,
 } from '../attendanceApi'
 
 function mockJsonResponse(status: number, body: unknown): Response {
