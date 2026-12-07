@@ -571,6 +571,15 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description 重複エラー */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     deleteUser: {
@@ -617,6 +626,15 @@ export interface operations {
                     "application/json": components["schemas"]["UserResponse"];
                 };
             };
+            /** @description 重複エラー */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     getRoleGroups: {
@@ -661,6 +679,15 @@ export interface operations {
                     "application/json": components["schemas"]["RoleGroupResponse"];
                 };
             };
+            /** @description 重複エラー */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
         };
     };
     updateRoleGroup: {
@@ -685,6 +712,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleGroupResponse"];
+                };
+            };
+            /** @description 重複エラー */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
