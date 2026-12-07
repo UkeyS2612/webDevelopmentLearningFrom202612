@@ -3,7 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { computed, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import AttendanceView from '../AttendanceView.vue'
-import type { AttendanceRecord } from '../../types/attendance'
+import type { AttendanceRecord } from '../../../types/attendance'
 
 const saveAttendanceMock = vi.fn()
 const deleteAttendanceMock = vi.fn()
@@ -18,13 +18,13 @@ const loadingRef = ref(false)
 const apiConnectedRef = ref(true)
 const pendingSelectDateRef = ref<string | null>(null)
 
-vi.mock('../../api/attendanceApi', () => ({
+vi.mock('../../../api/attendanceApi', () => ({
   saveAttendance: (...args: unknown[]) => saveAttendanceMock(...args),
   deleteAttendance: (...args: unknown[]) => deleteAttendanceMock(...args),
   downloadAttendanceExcel: (...args: unknown[]) => downloadAttendanceExcelMock(...args),
 }))
 
-vi.mock('../../composables/useAppState', () => ({
+vi.mock('../../../composables/useAppState', () => ({
   todayStr: '2026-12-03',
   formatDate: (d: Date) => {
     const y = d.getFullYear()

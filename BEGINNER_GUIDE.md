@@ -82,7 +82,7 @@ JavaScript だけでもブラウザ内（`localStorage` など）に一時保存
 
 ### それぞれのステップで起きていること
 
-1. **画面（[`AttendanceView.vue`](frontend/src/components/AttendanceView.vue)）**: 画面上の入力フォームから「日付」「開始時刻」「終了時刻」「休憩時間」などをまとめます。
+1. **画面（[`AttendanceView.vue`](frontend/src/views/attendance/AttendanceView.vue)）**: 画面上の入力フォーム（[`AttendanceForm.vue`](frontend/src/views/attendance/AttendanceForm.vue)）から「日付」「開始時刻」「終了時刻」「休憩時間」などをまとめます。
 2. **通信係（[`attendanceApi.ts`](frontend/src/api/attendanceApi.ts)）**: バックエンドの窓口 `/api/attendances` へデータを送ります。開発中は [`vite.config.ts`](frontend/vite.config.ts) の設定により、フロントエンド（`http://localhost:5173`）からバックエンド（`http://localhost:8080`）へ自動で中継されます。
 3. **門番（[`AuthInterceptor.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/security/AuthInterceptor.java)）**: コントローラに届く前に「そもそもログインしているか？」を必ずチェックします。ログイン画面など一部の公開 API を除き、未ログインのまま呼ぶと弾かれます。
 4. **受付窓口（[`AttendanceController.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/controller/AttendanceController.java)）**: どの URL の注文が来たかを受け取り、[`AuthService.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/service/AuthService.java) を使って「操作しようとしている社員データが本人のものか（または管理者か）」を確認します。
@@ -121,12 +121,16 @@ KINTAI では「見た目」「通信」「業務ルール」「DB保存」を�
 
 | 変えたいこと・見たいこと | 見るべき場所 | 代表的なファイル例 |
 | --- | --- | --- |
-| 画面の見た目・ボタン・入力欄 | `frontend/src/components/` | [`AttendanceView.vue`](frontend/src/components/AttendanceView.vue)、[`LoginView.vue`](frontend/src/components/LoginView.vue)、[`UserListView.vue`](frontend/src/components/UserListView.vue) |
+| 画面の見た目・ボタン・入力欄 | `frontend/src/views/` | [`views/attendance/`](frontend/src/views/attendance/AttendanceView.vue)（勤務表本体＋専用部品）、[`LoginView.vue`](frontend/src/views/LoginView.vue)、[`UserListView.vue`](frontend/src/views/UserListView.vue) |
 | 画面に表示するエラー文言 | `frontend/src/constants/` | [`errorMessages.ts`](frontend/src/constants/errorMessages.ts) |
 | サーバーへの通信処理 | `frontend/src/api/` | [`attendanceApi.ts`](frontend/src/api/attendanceApi.ts) |
 | フロントとバックの「項目の約束事」 | `api/` | [`openapi.yaml`](api/openapi.yaml) |
 | 権限・入力チェック・業務ルール | `backend/src/main/java/.../service/` | [`AttendanceSaveService.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/service/AttendanceSaveService.java)、[`AuthService.java`](backend/src/main/java/com/webDevelopmentLearning/kintai/service/AuthService.java) |
 | データベースの表定義・SQL | `backend/src/main/resources/` | [`schema.sql`](backend/src/main/resources/schema.sql)、[`AttendanceMapper.xml`](backend/src/main/resources/mapper/AttendanceMapper.xml) |
+
+> **なぜ `views/attendance/` の中に勤務表本体と子部品をまとめているの？（分割の目安：約500行）**  
+> 画面本体（`AttendanceView.vue`）と、その画面専用の部品（`AttendanceKpiCards.vue`・`AttendanceTable.vue`・`AttendanceForm.vue`）を同じフォルダに隣り合わせで配置することで、「どの画面の部品なのか」がフォルダを開いた瞬間に直感的にわかるようにしています（コロケーション構成）。  
+> なお、すべての画面を機械的に分割するのではなく、**1ファイルあたり概ね 500 行前後を目安（閾値）**として、大きくなりすぎた画面（例: `AttendanceView.vue`）は子コンポーネントへ切り出し、250 行前後の短い画面（`LoginView.vue` 等）は無理に分けず 1 ファイルで見渡せる状態を維持しています。将来、複数画面で使い回す共通部品が増えた場合のみ `src/components/` に切り出す方針です。
 
 ### フロントとバックをつなぐ「契約書」：[`api/openapi.yaml`](api/openapi.yaml)
 

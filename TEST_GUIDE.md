@@ -155,7 +155,7 @@
   - `vi.stubGlobal('fetch', ...)` でブラウザの `fetch` API をモックすることで、バックエンドサーバーを起動せずにリクエスト JSON の構造やエラー変換ロジックを確実に検証できます。
 
 ### 4.3 `LoginView.test.ts`（ログイン画面テスト）
-- **対象ファイル**: `frontend/src/components/__tests__/LoginView.test.ts`（2テスト）
+- **対象ファイル**: `frontend/src/views/__tests__/LoginView.test.ts`（2テスト）
 - **検証内容**:
   - ログイン成功時: フォーム入力と送信（`submit`）により `login` API・`handleLoggedIn` が呼ばれ、`router.push({ name: 'attendance' })` へ遷移すること。
   - ログイン失敗時: フォーム内の `.login-error` 要素にエラーメッセージが表示され、画面遷移しないこと。
@@ -166,7 +166,7 @@
 - **対象ファイル**:
   - `frontend/src/composables/__tests__/useAppState.test.ts`（5テスト）: `ensureAuthChecked` の多重リクエスト防止、月移動（年跨ぎ）、サマリー集計、楽観的ロック競合時の再取得、ログアウト時の状態クリア。
   - `frontend/src/router/__tests__/index.test.ts`（4テスト）: 未ログイン時のリダイレクト、一般ユーザーの管理者ルートアクセス拒否、管理者遷移許可、401 ハンドラ発火時の強制ログアウト遷移。
-  - `frontend/src/components/__tests__/AttendanceView.test.ts`（4テスト）: 有給休暇・欠勤選択時の在宅区分無効化、行クリックでの新規/更新・削除モード切替と API 呼び出し、Excel 出力ボタン動作。
+  - `frontend/src/views/attendance/__tests__/AttendanceView.test.ts`（4テスト）: 有給休暇・欠勤選択時の在宅区分無効化、行クリックでの新規/更新・削除モード切替と API 呼び出し、Excel 出力ボタン動作。
 
 ---
 

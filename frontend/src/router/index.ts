@@ -1,11 +1,11 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { setUnauthorizedHandler } from '../api/attendanceApi'
-import AttendanceView from '../components/AttendanceView.vue'
-import LoginView from '../components/LoginView.vue'
-import UserCreateView from '../components/UserCreateView.vue'
-import UserDeleteView from '../components/UserDeleteView.vue'
-import UserEditView from '../components/UserEditView.vue'
-import UserListView from '../components/UserListView.vue'
+import AttendanceView from '../views/attendance/AttendanceView.vue'
+import LoginView from '../views/LoginView.vue'
+import UserCreateView from '../views/UserCreateView.vue'
+import UserDeleteView from '../views/UserDeleteView.vue'
+import UserEditView from '../views/UserEditView.vue'
+import UserListView from '../views/UserListView.vue'
 import { useAppState } from '../composables/useAppState'
 
 /**
