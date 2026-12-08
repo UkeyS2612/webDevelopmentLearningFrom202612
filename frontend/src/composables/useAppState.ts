@@ -61,6 +61,9 @@ const records = ref<AttendanceRecord[]>([])
 
 // --- 共通 UI 状態（ローディング・API接続状態・トースト・日付選択予約） ---
 const loading = ref(false)
+const busyCount = ref(0)
+/** 月次データ取得（watch対象）や更新系API通信が1件以上進行中か */
+const isBusy = computed(() => busyCount.value > 0)
 let loadMonthRequestId = 0
 const apiConnected = ref(true)
 const toastMessage = ref<string | null>(null)
@@ -117,6 +120,7 @@ async function loadMonth() {
   if (selectedUserId.value === null) return
   const requestId = ++loadMonthRequestId
   loading.value = true
+  busyCount.value += 1
   try {
     const fetched = await fetchMonthlyAttendances(
       selectedUserId.value,
@@ -137,6 +141,7 @@ async function loadMonth() {
       'error'
     )
   } finally {
+    busyCount.value = Math.max(0, busyCount.value - 1)
     if (requestId === loadMonthRequestId) {
       loading.value = false
     }
@@ -275,15 +280,18 @@ function goToday() {
 // =============================================================================
 
 /**
- * ローディングフラグの ON/OFF と二重実行防止を担う共通ラッパー（catch は書かず上位エラーハンドラに委譲する）。
+ * ローディングフラグの ON/OFF と二重実行防止・共通スピナー連携を担う共通ラッパー
+ * （catch は書かず上位エラーハンドラに委譲する）。
  */
 async function withLoading(loadingRef: Ref<boolean>, fn: () => Promise<void>): Promise<void> {
   if (loadingRef.value) return
   loadingRef.value = true
+  busyCount.value += 1
   try {
     await fn()
   } finally {
     loadingRef.value = false
+    busyCount.value = Math.max(0, busyCount.value - 1)
   }
 }
 
@@ -323,6 +331,7 @@ export function useAppState() {
     selectedUserId,
     records,
     loading,
+    isBusy,
     apiConnected,
     toastMessage,
     toastType,

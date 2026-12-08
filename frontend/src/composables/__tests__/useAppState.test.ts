@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { ref } from 'vue'
+import { nextTick, ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AttendanceRecord, RoleGroup, User } from '../../types/attendance'
 
@@ -252,10 +252,39 @@ describe('useAppState', () => {
     const p2 = state.withLoading(saving, fn)
 
     expect(saving.value).toBe(true)
+    expect(state.isBusy.value).toBe(true)
     expect(fn).toHaveBeenCalledTimes(1)
 
     release()
     await Promise.all([p1, p2])
     expect(saving.value).toBe(false)
+    expect(state.isBusy.value).toBe(false)
+  })
+
+  it('loadMonth 実行中は isBusy が true になり、完了後に false へ戻る', async () => {
+    let resolveFetch!: (val: AttendanceRecord[]) => void
+    const pending = new Promise<AttendanceRecord[]>((r) => {
+      resolveFetch = r
+    })
+
+    fetchMonthlyAttendancesMock.mockResolvedValueOnce([])
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+    state.selectedUserId.value = 1
+    await nextTick()
+    await vi.waitFor(() => {
+      expect(fetchMonthlyAttendancesMock).toHaveBeenCalledTimes(1)
+      expect(state.isBusy.value).toBe(false)
+    })
+    fetchMonthlyAttendancesMock.mockReset()
+    fetchMonthlyAttendancesMock.mockReturnValueOnce(pending)
+
+    expect(state.isBusy.value).toBe(false)
+    const p = state.loadMonth()
+    expect(state.isBusy.value).toBe(true)
+
+    resolveFetch([])
+    await p
+    expect(state.isBusy.value).toBe(false)
   })
 })

@@ -34,6 +34,7 @@ const {
   currentMonth,
   users,
   selectedUserId,
+  isBusy,
   apiConnected,
   toastMessage,
   toastType,
@@ -101,6 +102,20 @@ onUnmounted(() => {
       </div>
     </Transition>
 
+    <!-- Global Busy Spinner Overlay（watch対象取得・更新系API実行中の操作ロック＆スピナー表示） -->
+    <div
+      v-if="isBusy"
+      class="global-spinner-backdrop"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <div class="global-spinner-card">
+        <span class="global-spinner-ring" aria-hidden="true" />
+        <span class="global-spinner-text">処理中...</span>
+      </div>
+    </div>
+
     <!-- Side Menu Drawer -->
     <Transition name="drawer">
       <div v-if="isSidebarOpen" class="drawer-backdrop" @click.self="closeSidebar">
@@ -145,11 +160,11 @@ onUnmounted(() => {
               <span>今月・今日へ移動</span>
             </button>
             <div class="drawer-month-actions">
-              <button class="drawer-mini-btn" type="button" @click="prevMonth">
+              <button class="drawer-mini-btn" type="button" :disabled="isBusy" @click="prevMonth">
                 <ChevronLeft :size="15" />
                 <span>前月</span>
               </button>
-              <button class="drawer-mini-btn" type="button" @click="nextMonth">
+              <button class="drawer-mini-btn" type="button" :disabled="isBusy" @click="nextMonth">
                 <span>翌月</span>
                 <ChevronRight :size="15" />
               </button>
@@ -261,16 +276,16 @@ onUnmounted(() => {
         <!-- 月次勤務表画面を表示中の場合のみ、ヘッダーに月切替・社員切替コントロールを表示 -->
         <template v-if="route.name === 'attendance'">
           <div class="month-switcher">
-            <button class="icon-btn" type="button" @click="prevMonth" aria-label="前月">
+            <button class="icon-btn" type="button" :disabled="isBusy" @click="prevMonth" aria-label="前月">
               <ChevronLeft :size="18" />
             </button>
             <span class="month-label mono">{{ currentYear }}年 {{ String(currentMonth).padStart(2, '0') }}月</span>
-            <button class="icon-btn" type="button" @click="nextMonth" aria-label="翌月">
+            <button class="icon-btn" type="button" :disabled="isBusy" @click="nextMonth" aria-label="翌月">
               <ChevronRight :size="18" />
             </button>
           </div>
 
-          <button class="today-btn" type="button" @click="goToday">
+          <button class="today-btn" type="button" :disabled="isBusy" @click="goToday">
             <Calendar :size="15" />
             <span>今日</span>
           </button>
@@ -281,7 +296,7 @@ onUnmounted(() => {
               v-model="selectedUserId"
               class="user-select"
               aria-label="ユーザー切り替え"
-              :disabled="users.length === 0"
+              :disabled="users.length === 0 || isBusy"
             >
               <option v-for="u in users" :key="u.id" :value="u.id">
                 {{ u.name }}
@@ -310,6 +325,61 @@ onUnmounted(() => {
   max-width: 1360px;
   margin: 0 auto;
   padding: 14px 24px 40px;
+}
+
+/* Global Busy Spinner Overlay（0msから操作ブロックしつつ、150ms遅延表示で高速通信時のチラつきを防止） */
+.global-spinner-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  background: rgba(15, 23, 42, 0.16);
+  backdrop-filter: blur(1.5px);
+  cursor: wait;
+  opacity: 0;
+  animation: spinner-reveal 0.14s ease 0.15s forwards;
+}
+
+.global-spinner-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-radius: 14px;
+  background: var(--surface-solid, #ffffff);
+  border: 1px solid var(--border, rgba(15, 23, 42, 0.1));
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+}
+
+.global-spinner-ring {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2.5px solid rgba(59, 130, 246, 0.22);
+  border-top-color: var(--accent, #2563eb);
+  animation: spinner-rotate 0.75s linear infinite;
+}
+
+.global-spinner-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary, #0f172a);
+}
+
+@keyframes spinner-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes spinner-rotate {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* Toast */
