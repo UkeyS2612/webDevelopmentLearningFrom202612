@@ -1,9 +1,11 @@
 <script setup lang="ts">
 /**
  * 選択日の勤怠登録・更新・削除フォームコンポーネント。
- * フォーム状態（reactive）と計算値・保存状態は親（AttendanceView.vue）が管理し、
- * プリセット適用・翌日退勤切替・保存・削除などの操作イベントを emit で親へ通知する。
+ * 親（AttendanceView.vue）から選択日・該当レコード・社員 ID・保存中フラグを受け取り、
+ * フォームのローカル状態（reactive）および入力補助ロジック（プリセット・翌日退勤・実働見込み計算等）を内部で管理する。
+ * 日付変更・保存・削除の操作のみ emit で親へ通知し、Props の直接変更を避ける。
  */
+import { computed, reactive, watch } from 'vue'
 import {
   Building2,
   Home,
@@ -14,30 +16,170 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-vue-next'
+import { formatDate } from '../../composables/useAppState'
 import {
   ATTENDANCE_TYPES,
   WORK_LOCATION_TYPES,
+  calcWorkingMinutes,
   formatMinutesAsHours,
+  normalizeTime,
   type AttendanceFormState,
+  type AttendanceRecord,
 } from '../../types/attendance'
 
-defineProps<{
-  /** 親コンポーネントが保持する reactive フォーム状態 */
-  form: AttendanceFormState
-  dateLabel: string
-  formWorkingMinutes: number | null
-  isNextDayEnd: boolean
-  isLocationDisabled: boolean
+const props = defineProps<{
+  /** 現在選択中の勤務日（YYYY-MM-DD） */
+  workDate: string
+  /** 選択中の勤務日に該当する保存済みレコード（未登録日は null） */
+  record: AttendanceRecord | null
+  /** 対象社員 ID */
+  userId: number | null
+  /** 保存・削除の通信中フラグ */
   saving: boolean
 }>()
 
 const emit = defineEmits<{
-  workDateInput: [value: string]
-  toggleNextDayEnd: []
-  applyPreset: [preset: 'office' | 'remote' | 'paid']
-  save: []
-  delete: []
+  selectDate: [workDate: string]
+  save: [form: AttendanceFormState]
+  delete: [id: number, workDate: string]
 }>()
+
+const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土']
+
+const form = reactive<AttendanceFormState>({
+  id: undefined,
+  userId: 0,
+  workDate: '',
+  startTime: '09:00',
+  endTime: '18:00',
+  endDate: '',
+  breakMinutes: 60,
+  lateNightBreakMinutes: 0,
+  attendanceType: '通常勤務',
+  workLocationType: '出社',
+  remarks: '',
+  updatedAt: undefined,
+})
+
+/** 親から渡された選択日・レコード・社員 ID に合わせてローカルフォーム状態を同期する */
+function syncForm() {
+  const existing = props.record
+  if (existing) {
+    form.id = existing.id
+    form.userId = existing.userId
+    form.workDate = existing.workDate
+    form.startTime = normalizeTime(existing.startTime)
+    form.endTime = normalizeTime(existing.endTime)
+    form.endDate = existing.endDate || existing.workDate
+    form.breakMinutes = existing.breakMinutes ?? 60
+    form.lateNightBreakMinutes = existing.lateNightBreakMinutes ?? 0
+    form.attendanceType = existing.attendanceType
+    form.workLocationType = existing.workLocationType
+    form.remarks = existing.remarks ?? ''
+    form.updatedAt = existing.updatedAt
+  } else {
+    form.id = undefined
+    form.userId = props.userId ?? 0
+    form.workDate = props.workDate
+    form.startTime = '09:00'
+    form.endTime = '18:00'
+    form.endDate = props.workDate
+    form.breakMinutes = 60
+    form.lateNightBreakMinutes = 0
+    form.attendanceType = '通常勤務'
+    form.workLocationType = '出社'
+    form.remarks = ''
+    form.updatedAt = undefined
+  }
+}
+
+watch(
+  [() => props.workDate, () => props.record, () => props.userId],
+  syncForm,
+  { immediate: true }
+)
+
+/** 指定日付文字列（YYYY-MM-DD）に日数を加算した日付文字列を返す（翌日退勤の計算用） */
+function addDays(dateStr: string, days: number): string {
+  const d = new Date(`${dateStr}T00:00:00`)
+  d.setDate(d.getDate() + days)
+  return formatDate(d)
+}
+
+/** 選択日付をフォームヘッダー表示用の「YYYY年M月D日 (曜)」形式へ整形する */
+const dateLabel = computed(() => {
+  if (!form.workDate) return ''
+  const d = new Date(`${form.workDate}T00:00:00`)
+  return `${d.getFullYear()}年${d.getMonth() + 1}月${d.getDate()}日 (${WEEKDAYS[d.getDay()]})`
+})
+
+/** フォーム入力値からリアルタイムで算出する実働時間（分） */
+const formWorkingMinutes = computed(() => calcWorkingMinutes(form))
+
+/** 終了日付が勤務日翌日以降（深夜・日跨ぎ退勤）か */
+const isNextDayEnd = computed(() => Boolean(form.endDate && form.endDate > form.workDate))
+
+/** 有給休暇・欠勤のときは勤務場所区分を選択不可にする */
+const isLocationDisabled = computed(
+  () => form.attendanceType === '有給休暇' || form.attendanceType === '欠勤'
+)
+
+// 勤怠区分の変更に応じて勤務場所区分を自動調整する
+// （有給休暇・欠勤時は null にクリアし、勤務系区分に戻した際はデフォルトの「出社」を復元する）
+watch(
+  () => form.attendanceType,
+  (type) => {
+    if (type === '有給休暇' || type === '欠勤') {
+      form.workLocationType = null
+    } else if (!form.workLocationType) {
+      form.workLocationType = '出社'
+    }
+  }
+)
+
+/** 「翌日退勤」ボタン押下時に終了日付を勤務日の翌日／同日でトグルする */
+function toggleNextDayEnd() {
+  if (!form.workDate) return
+  form.endDate = isNextDayEnd.value ? form.workDate : addDays(form.workDate, 1)
+}
+
+/** クイック入力プリセット（通常出社 / 在宅勤務 / 有給休暇）をフォームに適用する */
+function applyPreset(preset: 'office' | 'remote' | 'paid') {
+  if (preset === 'office') {
+    form.startTime = '09:00'
+    form.endTime = '18:00'
+    form.endDate = form.workDate
+    form.breakMinutes = 60
+    form.lateNightBreakMinutes = 0
+    form.attendanceType = '通常勤務'
+    form.workLocationType = '出社'
+  } else if (preset === 'remote') {
+    form.startTime = '09:00'
+    form.endTime = '18:00'
+    form.endDate = form.workDate
+    form.breakMinutes = 60
+    form.lateNightBreakMinutes = 0
+    form.attendanceType = '通常勤務'
+    form.workLocationType = '在宅'
+  } else {
+    form.startTime = ''
+    form.endTime = ''
+    form.endDate = form.workDate
+    form.breakMinutes = 0
+    form.lateNightBreakMinutes = 0
+    form.attendanceType = '有給休暇'
+    form.workLocationType = null
+  }
+}
+
+function handleSubmit() {
+  emit('save', { ...form })
+}
+
+function handleDelete() {
+  if (!form.id) return
+  emit('delete', form.id, form.workDate)
+}
 </script>
 
 <template>
@@ -51,25 +193,25 @@ const emit = defineEmits<{
     </div>
 
     <div class="preset-bar">
-      <button type="button" class="preset-btn" @click="emit('applyPreset', 'office')">
+      <button type="button" class="preset-btn" @click="applyPreset('office')">
         <Building2 :size="13" /> 定時 (出社)
       </button>
-      <button type="button" class="preset-btn" @click="emit('applyPreset', 'remote')">
+      <button type="button" class="preset-btn" @click="applyPreset('remote')">
         <Laptop :size="13" /> 定時 (在宅)
       </button>
-      <button type="button" class="preset-btn" @click="emit('applyPreset', 'paid')">
+      <button type="button" class="preset-btn" @click="applyPreset('paid')">
         <Sparkles :size="13" /> 有給休暇
       </button>
     </div>
 
-    <form class="entry-form" @submit.prevent="emit('save')">
+    <form class="entry-form" @submit.prevent="handleSubmit">
       <div class="field">
         <label for="workDate">日付選択</label>
         <input
           id="workDate"
           type="date"
           :value="form.workDate"
-          @input="emit('workDateInput', ($event.target as HTMLInputElement).value)"
+          @input="emit('selectDate', ($event.target as HTMLInputElement).value)"
           required
         />
       </div>
@@ -92,7 +234,7 @@ const emit = defineEmits<{
             type="button"
             class="mini-toggle"
             :class="{ active: isNextDayEnd }"
-            @click="emit('toggleNextDayEnd')"
+            @click="toggleNextDayEnd"
           >
             +翌日退勤
           </button>
@@ -182,7 +324,7 @@ const emit = defineEmits<{
           type="button"
           class="btn-danger"
           :disabled="saving"
-          @click="emit('delete')"
+          @click="handleDelete"
           aria-label="削除"
         >
           <Trash2 :size="16" />
