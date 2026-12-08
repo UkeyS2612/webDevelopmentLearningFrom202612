@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ref } from 'vue'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AttendanceRecord, RoleGroup, User } from '../../types/attendance'
 
@@ -167,5 +168,94 @@ describe('useAppState', () => {
     expect(state.users.value).toEqual([])
     expect(state.selectedUserId.value).toBeNull()
     expect(state.records.value).toEqual([])
+  })
+
+  it('loadMonth は古いリクエストの応答が遅れて返っても最新リクエストの結果を上書きしない', async () => {
+    let resolveFirst!: (val: AttendanceRecord[]) => void
+    let resolveSecond!: (val: AttendanceRecord[]) => void
+    const firstPromise = new Promise<AttendanceRecord[]>((r) => {
+      resolveFirst = r
+    })
+    const secondPromise = new Promise<AttendanceRecord[]>((r) => {
+      resolveSecond = r
+    })
+
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+    state.selectedUserId.value = 1
+    await Promise.resolve()
+    fetchMonthlyAttendancesMock.mockReset()
+
+    fetchMonthlyAttendancesMock
+      .mockReturnValueOnce(firstPromise)
+      .mockReturnValueOnce(secondPromise)
+
+    const oldRecords: AttendanceRecord[] = [
+      {
+        id: 10,
+        userId: 1,
+        workDate: '2026-11-01',
+        startTime: '09:00',
+        endTime: '18:00',
+        endDate: '2026-11-01',
+        breakMinutes: 60,
+        lateNightBreakMinutes: 0,
+        attendanceType: '通常勤務',
+        workLocationType: '出社',
+        remarks: '11月',
+      },
+    ]
+    const newRecords: AttendanceRecord[] = [
+      {
+        id: 20,
+        userId: 1,
+        workDate: '2026-12-01',
+        startTime: '09:00',
+        endTime: '18:00',
+        endDate: '2026-12-01',
+        breakMinutes: 60,
+        lateNightBreakMinutes: 0,
+        attendanceType: '通常勤務',
+        workLocationType: '在宅',
+        remarks: '12月',
+      },
+    ]
+
+    const p1 = state.loadMonth()
+    const p2 = state.loadMonth()
+
+    // 2番目のリクエストが先に解決し、その後で1番目の古いリクエストが解決する
+    resolveSecond(newRecords)
+    await p2
+    expect(state.records.value).toEqual(newRecords)
+    expect(state.loading.value).toBe(false)
+
+    resolveFirst(oldRecords)
+    await p1
+    expect(state.records.value).toEqual(newRecords)
+    expect(state.loading.value).toBe(false)
+  })
+
+  it('withLoading は実行中の二重呼び出しをブロックする', async () => {
+    const { useAppState } = await import('../useAppState')
+    const state = useAppState()
+    const saving = ref(false)
+    let release!: () => void
+    const fn = vi.fn(
+      () =>
+        new Promise<void>((r) => {
+          release = r
+        })
+    )
+
+    const p1 = state.withLoading(saving, fn)
+    const p2 = state.withLoading(saving, fn)
+
+    expect(saving.value).toBe(true)
+    expect(fn).toHaveBeenCalledTimes(1)
+
+    release()
+    await Promise.all([p1, p2])
+    expect(saving.value).toBe(false)
   })
 })

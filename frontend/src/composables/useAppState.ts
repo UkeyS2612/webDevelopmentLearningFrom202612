@@ -61,6 +61,7 @@ const records = ref<AttendanceRecord[]>([])
 
 // --- 共通 UI 状態（ローディング・API接続状態・トースト・日付選択予約） ---
 const loading = ref(false)
+let loadMonthRequestId = 0
 const apiConnected = ref(true)
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
@@ -111,18 +112,23 @@ function showToast(msg: string, type: 'success' | 'error' = 'success') {
   }, type === 'error' ? 4500 : 2800)
 }
 
-/** 選択中の社員・年月の勤怠データを API から再取得する */
+/** 選択中の社員・年月の勤怠データを API から再取得する（後発リクエスト優先でレースコンディションを防止） */
 async function loadMonth() {
   if (selectedUserId.value === null) return
+  const requestId = ++loadMonthRequestId
   loading.value = true
   try {
-    records.value = await fetchMonthlyAttendances(
+    const fetched = await fetchMonthlyAttendances(
       selectedUserId.value,
       currentYear.value,
       currentMonth.value
     )
+    // より新しい取得リクエストが開始されていた場合は古い応答を破棄する
+    if (requestId !== loadMonthRequestId) return
+    records.value = fetched
     apiConnected.value = true
   } catch (err) {
+    if (requestId !== loadMonthRequestId) return
     apiConnected.value = false
     records.value = []
     pendingSelectDate.value = null
@@ -131,7 +137,9 @@ async function loadMonth() {
       'error'
     )
   } finally {
-    loading.value = false
+    if (requestId === loadMonthRequestId) {
+      loading.value = false
+    }
   }
 }
 
@@ -175,6 +183,7 @@ async function handleLoggedIn(user: User) {
 
 /** ログアウト時・401 セッション切れ時にメモリ上の認証・業務データをすべて初期化する */
 function clearSessionState() {
+  loadMonthRequestId++
   loggedInUser.value = null
   users.value = []
   roleGroups.value = []
@@ -266,9 +275,10 @@ function goToday() {
 // =============================================================================
 
 /**
- * ローディングフラグの ON/OFF だけを担う共通ラッパー（catch は書かず上位エラーハンドラに委譲する）。
+ * ローディングフラグの ON/OFF と二重実行防止を担う共通ラッパー（catch は書かず上位エラーハンドラに委譲する）。
  */
 async function withLoading(loadingRef: Ref<boolean>, fn: () => Promise<void>): Promise<void> {
+  if (loadingRef.value) return
   loadingRef.value = true
   try {
     await fn()
