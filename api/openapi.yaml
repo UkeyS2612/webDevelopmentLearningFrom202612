@@ -213,6 +213,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
+        '404':
+          description: 指定社員が存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 重複エラー
           content:
@@ -244,6 +250,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UserResponse'
+        '404':
+          description: 指定社員が存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 重複エラー
           content:
@@ -265,6 +277,12 @@ paths:
       responses:
         '204':
           description: 削除成功
+        '404':
+          description: 指定社員が存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   /api/role-groups:
     get:
@@ -332,6 +350,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/RoleGroupResponse'
+        '404':
+          description: 指定権限グループが存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
         '409':
           description: 重複エラー
           content:
@@ -353,6 +377,12 @@ paths:
       responses:
         '204':
           description: 削除成功
+        '404':
+          description: 指定権限グループが存在しない
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
   # ===========================================================================
   # 勤怠系 (AttendanceController)

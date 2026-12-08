@@ -3,6 +3,7 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.exception.ResourceNotFoundException;
 import com.webDevelopmentLearning.kintai.generated.model.RoleGroupSaveRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import lombok.RequiredArgsConstructor;
@@ -57,7 +58,7 @@ public class RoleGroupService {
     public RoleGroup update(Long id, RoleGroupSaveRequest req) {
         RoleGroup existing = roleGroupMapper.findById(id);
         if (existing == null) {
-            throw new IllegalArgumentException(ErrorMessages.ROLE_GROUP_NOT_FOUND);
+            throw new ResourceNotFoundException(ErrorMessages.ROLE_GROUP_NOT_FOUND);
         }
 
         String code = PROTECTED_CODES.contains(existing.getCode())
@@ -85,7 +86,7 @@ public class RoleGroupService {
     public void delete(Long id) {
         RoleGroup existing = roleGroupMapper.findById(id);
         if (existing == null) {
-            throw new IllegalArgumentException(ErrorMessages.ROLE_GROUP_NOT_FOUND);
+            throw new ResourceNotFoundException(ErrorMessages.ROLE_GROUP_NOT_FOUND);
         }
         if (PROTECTED_CODES.contains(existing.getCode())) {
             throw new IllegalArgumentException(ErrorMessages.ROLE_GROUP_SYSTEM_PROTECTED);

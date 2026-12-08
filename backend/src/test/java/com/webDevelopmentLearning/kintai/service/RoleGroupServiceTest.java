@@ -2,6 +2,7 @@ package com.webDevelopmentLearning.kintai.service;
 
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.exception.ResourceNotFoundException;
 import com.webDevelopmentLearning.kintai.generated.model.RoleGroupSaveRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
 import org.junit.jupiter.api.Test;
@@ -101,5 +102,16 @@ class RoleGroupServiceTest {
         when(roleGroupMapper.countUsersByRoleGroupId(3L)).thenReturn(0);
         roleGroupService.delete(3L);
         verify(roleGroupMapper).deleteById(3L);
+    }
+
+    @Test
+    void updateAndDelete_throwNotFoundWhenRoleGroupDoesNotExist() {
+        when(roleGroupMapper.findById(999L)).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class,
+                () -> roleGroupService.update(999L, new RoleGroupSaveRequest("TEST", "テスト", false)));
+        assertThrows(ResourceNotFoundException.class, () -> roleGroupService.delete(999L));
+        verify(roleGroupMapper, never()).update(any());
+        verify(roleGroupMapper, never()).deleteById(any());
     }
 }

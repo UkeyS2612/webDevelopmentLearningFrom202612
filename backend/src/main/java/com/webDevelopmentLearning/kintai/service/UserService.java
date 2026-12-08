@@ -3,6 +3,7 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.exception.ResourceNotFoundException;
 import com.webDevelopmentLearning.kintai.generated.model.UserCreateRequest;
 import com.webDevelopmentLearning.kintai.generated.model.UserPageResponse;
 import com.webDevelopmentLearning.kintai.generated.model.UserUpdateRequest;
@@ -119,7 +120,7 @@ public class UserService {
         String key = cryptoHelper.getCryptoKey();
         User existing = userMapper.findById(id, key);
         if (existing == null) {
-            throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
+            throw new ResourceNotFoundException(ErrorMessages.USER_NOT_FOUND);
         }
 
         String rawName = trimOrNull(req.getName());
@@ -159,7 +160,7 @@ public class UserService {
      */
     public void delete(Long id) {
         if (userMapper.findById(id, cryptoHelper.getCryptoKey()) == null) {
-            throw new IllegalArgumentException(ErrorMessages.USER_NOT_FOUND);
+            throw new ResourceNotFoundException(ErrorMessages.USER_NOT_FOUND);
         }
         if (userMapper.countAll() <= 1) {
             throw new IllegalArgumentException(ErrorMessages.CANNOT_DELETE_LAST_USER);

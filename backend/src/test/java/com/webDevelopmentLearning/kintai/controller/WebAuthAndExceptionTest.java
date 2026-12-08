@@ -5,6 +5,7 @@ import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.ForbiddenException;
 import com.webDevelopmentLearning.kintai.exception.GlobalExceptionHandler;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.exception.ResourceNotFoundException;
 import com.webDevelopmentLearning.kintai.exception.UnauthorizedException;
 import com.webDevelopmentLearning.kintai.security.AuthInterceptor;
 import com.webDevelopmentLearning.kintai.service.AttendanceExportService;
@@ -28,6 +29,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -214,5 +216,17 @@ class WebAuthAndExceptionTest {
                         .content("{\"loginId\":\"admin\",\"password\":\"pass1234\"}"))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value(ErrorMessages.CSRF_HEADER_REQUIRED));
+    }
+
+    @Test
+    void resourceNotFoundException_returns404JsonFromGlobalHandler() throws Exception {
+        when(authService.requireAdmin()).thenReturn(new User());
+        org.mockito.Mockito.doThrow(new ResourceNotFoundException(ErrorMessages.USER_NOT_FOUND))
+                .when(userService).delete(999L);
+
+        mockMvc.perform(delete("/api/users/999")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.message").value(ErrorMessages.USER_NOT_FOUND));
     }
 }

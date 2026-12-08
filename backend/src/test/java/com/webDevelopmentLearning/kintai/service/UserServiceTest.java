@@ -3,6 +3,7 @@ package com.webDevelopmentLearning.kintai.service;
 import com.webDevelopmentLearning.kintai.entity.RoleGroup;
 import com.webDevelopmentLearning.kintai.entity.User;
 import com.webDevelopmentLearning.kintai.exception.OptimisticLockConflictException;
+import com.webDevelopmentLearning.kintai.exception.ResourceNotFoundException;
 import com.webDevelopmentLearning.kintai.generated.model.UserCreateRequest;
 import com.webDevelopmentLearning.kintai.generated.model.UserUpdateRequest;
 import com.webDevelopmentLearning.kintai.mapper.RoleGroupMapper;
@@ -176,6 +177,16 @@ class UserServiceTest {
         when(userMapper.countAttendancesByUserId(1L)).thenReturn(3);
 
         assertThrows(IllegalArgumentException.class, () -> userService.delete(1L));
+        verify(userMapper, never()).deleteById(any());
+    }
+
+    @Test
+    void updateAndDelete_throwNotFoundWhenUserDoesNotExist() {
+        when(userMapper.findById(999L, "kintai-dev-secret-key")).thenReturn(null);
+
+        assertThrows(ResourceNotFoundException.class, () -> userService.update(999L, new UserUpdateRequest()));
+        assertThrows(ResourceNotFoundException.class, () -> userService.delete(999L));
+        verify(userMapper, never()).update(any(), anyString());
         verify(userMapper, never()).deleteById(any());
     }
 }

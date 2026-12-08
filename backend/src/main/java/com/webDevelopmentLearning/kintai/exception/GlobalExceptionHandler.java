@@ -54,6 +54,18 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 指定 ID 等のリソースが DB に存在しない場合に HTTP 404 (Not Found) を返す。
+     *
+     * @param ex リソース未存在例外
+     * @return エラーメッセージを含むレスポンス
+     */
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<Map<String, String>> handleNotFound(ResourceNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of("message", ex.getMessage()));
+    }
+
+    /**
      * 権限不足（一般ユーザーが管理者専用操作を実行しようとした等）時に HTTP 403 (Forbidden) を返す。
      *
      * @param ex 権限エラー例外

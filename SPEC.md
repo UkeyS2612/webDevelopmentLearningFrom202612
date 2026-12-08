@@ -122,12 +122,12 @@
 | `GET` | `/api/users` | 社員一覧を `id` 昇順で取得（管理者は全件、一般は本人のみ） | `200 OK` |
 | `GET` | `/api/users/page?page={page}&size={size}&prefix={prefix}` | `LIMIT / OFFSET` による社員ページネーション取得（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` |
 | `POST` | `/api/users` | 社員を新規登録（管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
-| `PUT` / `PATCH` | `/api/users/{id}` | 社員情報を更新（入力項目のみ部分更新可、管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
-| `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可、管理者のみ） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
+| `PUT` / `PATCH` | `/api/users/{id}` | 社員情報を更新（入力項目のみ部分更新可、管理者のみ） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `404 Not Found` / `409 Conflict` |
+| `DELETE` | `/api/users/{id}` | 社員を削除（勤怠あり・最後1名は不可、管理者のみ） | `204 No Content` / `400 Bad Request` / `403 Forbidden` / `404 Not Found` |
 | `GET` | `/api/role-groups` | 権限グループ一覧を取得（ユーザー登録・修正時の選択用） | `200 OK` |
 | `POST` | `/api/role-groups` | 権限グループを新規作成（管理者のみ・API のみ提供） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
-| `PUT` | `/api/role-groups/{id}` | 権限グループを更新（管理者のみ・API のみ提供） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `409 Conflict` |
-| `DELETE` | `/api/role-groups/{id}` | 権限グループを削除（初期グループ・使用中は不可、管理者のみ・API のみ提供） | `204 No Content` / `400 Bad Request` / `403 Forbidden` |
+| `PUT` | `/api/role-groups/{id}` | 権限グループを更新（管理者のみ・API のみ提供） | `200 OK` / `400 Bad Request` / `403 Forbidden` / `404 Not Found` / `409 Conflict` |
+| `DELETE` | `/api/role-groups/{id}` | 権限グループを削除（初期グループ・使用中は不可、管理者のみ・API のみ提供） | `204 No Content` / `400 Bad Request` / `403 Forbidden` / `404 Not Found` |
 | `GET` | `/api/attendances?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠一覧を `work_date` 昇順で取得 | `200 OK` |
 | `GET` | `/api/attendances/export?userId={userId}&year={year}&month={month}` | 指定ユーザー・年月の勤怠表を `.xlsx`（Apache POI、`kintai_YYYY-MM_yyyyMMddHHmmss.SSS.xlsx`）でダウンロード | `200 OK` / `403 Forbidden` |
 | `POST` | `/api/attendances` | 勤怠を新規登録し、登録後の対象月の最新一覧を返却 | `200 OK` / `400 Bad Request` / `409 Conflict` |
