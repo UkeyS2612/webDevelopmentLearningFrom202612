@@ -17,7 +17,7 @@ import java.util.Set;
  * システム標準の {@code ADMIN}・{@code GENERAL} はコード変更や削除から保護されている。
  */
 @Service
-@Transactional
+@Transactional(rollbackFor = Exception.class)
 @RequiredArgsConstructor
 public class RoleGroupService {
 

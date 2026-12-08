@@ -20,7 +20,7 @@ import java.util.Set;
  * 勤怠データの登録・更新サービス（id + updated_at による楽観的排他制御付き）
  */
 @Service
-@Transactional
+@Transactional(rollbackFor = Exception.class)
 @RequiredArgsConstructor
 public class AttendanceSaveService {
 

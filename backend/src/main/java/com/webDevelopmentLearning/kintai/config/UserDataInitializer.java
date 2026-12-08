@@ -53,7 +53,7 @@ public class UserDataInitializer implements ApplicationRunner {
      * @param args アプリケーション起動引数
      */
     @Override
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public void run(ApplicationArguments args) {
         if (userMapper.countAll() > 0) {
             return;

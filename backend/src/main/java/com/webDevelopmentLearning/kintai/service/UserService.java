@@ -22,7 +22,7 @@ import java.util.List;
  * 個人情報保護のため氏名・ふりがなは DB 上で暗号化し、検索には HMAC ブラインドインデックスを用いる。
  */
 @Service
-@Transactional
+@Transactional(rollbackFor = Exception.class)
 @RequiredArgsConstructor
 public class UserService {
 
