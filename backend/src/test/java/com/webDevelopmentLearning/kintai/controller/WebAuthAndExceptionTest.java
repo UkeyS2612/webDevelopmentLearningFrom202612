@@ -78,6 +78,7 @@ class WebAuthAndExceptionTest {
         when(authService.rotateSession()).thenReturn(new org.springframework.mock.web.MockHttpSession());
 
         mockMvc.perform(post("/api/auth/login")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"loginId\":\"admin\",\"password\":\"pass1234\"}"))
                 .andExpect(status().isOk())
@@ -124,6 +125,7 @@ class WebAuthAndExceptionTest {
                 .thenThrow(new OptimisticLockConflictException(ErrorMessages.WORK_DATE_ALREADY_EXISTS));
 
         mockMvc.perform(post("/api/attendances")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -150,6 +152,7 @@ class WebAuthAndExceptionTest {
                 .thenThrow(new IllegalArgumentException(ErrorMessages.END_TIME_BEFORE_START_TIME));
 
         mockMvc.perform(post("/api/attendances")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -188,6 +191,7 @@ class WebAuthAndExceptionTest {
         when(authService.requireSessionUser()).thenReturn(new User());
 
         mockMvc.perform(post("/api/attendances")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
@@ -201,5 +205,14 @@ class WebAuthAndExceptionTest {
                                 """))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(ErrorMessages.USER_REQUIRED));
+    }
+
+    @Test
+    void stateChangingRequest_returns403WhenCsrfHeaderMissing() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"loginId\":\"admin\",\"password\":\"pass1234\"}"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value(ErrorMessages.CSRF_HEADER_REQUIRED));
     }
 }

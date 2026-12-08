@@ -46,15 +46,21 @@ export async function parseErrorMessage(res: Response, fallback: string): Promis
 }
 
 /**
- * セッション Cookie 付き（{@code credentials: 'include'}）で API を呼び出す共通ラッパー。
+ * セッション Cookie 付き（{@code credentials: 'include'}）かつ CSRF 対策カスタムヘッダ付きで API を呼び出す共通ラッパー。
  * サーバー到達不可や 401 セッション切れを共通ハンドリングする。
  */
 export async function requestApi(url: string, init?: RequestInit): Promise<Response> {
+  const headers = new Headers(init?.headers)
+  if (!headers.has('X-Requested-With')) {
+    headers.set('X-Requested-With', 'XMLHttpRequest')
+  }
+
   let res: Response
   try {
     res = await fetch(url, {
       credentials: 'include',
       ...init,
+      headers,
     })
   } catch {
     throw new Error(ERROR_MESSAGES.BACKEND_UNREACHABLE)

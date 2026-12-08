@@ -107,4 +107,15 @@ describe('attendanceApi', () => {
     await expect(fetchUsers()).rejects.toThrow('ログインが必要です。')
     expect(onUnauth).toHaveBeenCalledTimes(1)
   })
+
+  it('全 API リクエストに CSRF 対策カスタムヘッダ X-Requested-With が付与される', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(mockJsonResponse(200, []))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await fetchUsers()
+
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit]
+    const headers = new Headers(init.headers)
+    expect(headers.get('X-Requested-With')).toBe('XMLHttpRequest')
+  })
 })

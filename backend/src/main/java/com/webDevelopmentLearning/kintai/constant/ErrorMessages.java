@@ -54,6 +54,8 @@ public final class ErrorMessages {
 
     public static final String FORBIDDEN =
             "この操作を実行する権限がありません。";
+    public static final String CSRF_HEADER_REQUIRED =
+            "不正なリクエストです（CSRF検証ヘッダが不足しています）。";
     public static final String ROLE_GROUP_REQUIRED =
             "権限グループは必須です。";
     public static final String ROLE_GROUP_NOT_FOUND =
