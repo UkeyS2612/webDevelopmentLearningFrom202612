@@ -25,6 +25,8 @@ dist/
 dist-ssr/
 *.local
 *.tsbuildinfo
+playwright-report/
+test-results/
 
 # Spring Boot local config
 backend/src/main/resources/application.yml

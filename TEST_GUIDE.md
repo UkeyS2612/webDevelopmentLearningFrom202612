@@ -19,7 +19,8 @@
 - **Git フックは現在不採用**: `pre-commit` / `pre-push` 等の Git フックによるテスト自動実行は**現在行わない方針**とし、コミットやプッシュのテンポを妨げない形にしています（CI 等も未導入）。※なお、トリガーも含めて完全自動化したい場合の手法として、将来的に Git フックや GitHub Actions 等の CI に組み込むアプローチもあります。
 - **実行方法（開発者が手動でトリガー）**:
   - バックエンド（PostgreSQL 起動状態で実行）: `cd backend` のうえ `.\gradlew.bat test`
-  - フロントエンド: `cd frontend` のうえ `npm test`
+  - フロントエンド単体テスト: `cd frontend` のうえ `npm test`
+  - フロントエンド E2E テスト（バックエンド・PostgreSQL 起動状態で実行、初回のみ `npx playwright install chromium`）: `cd frontend` のうえ `npm run test:e2e`
 - コミット前や機能修正後など、任意のタイミングで上記コマンドを実行して回帰がないことを確認します。
 
 ---
@@ -167,6 +168,14 @@
   - `frontend/src/composables/__tests__/useAppState.test.ts`（5テスト）: `ensureAuthChecked` の多重リクエスト防止、月移動（年跨ぎ）、サマリー集計、楽観的ロック競合時の再取得、ログアウト時の状態クリア。
   - `frontend/src/router/__tests__/index.test.ts`（4テスト）: 未ログイン時のリダイレクト、一般ユーザーの管理者ルートアクセス拒否、管理者遷移許可、401 ハンドラ発火時の強制ログアウト遷移。
   - `frontend/src/views/attendance/__tests__/AttendanceView.test.ts`（4テスト）: 有給休暇・欠勤選択時の在宅区分無効化、行クリックでの新規/更新・削除モード切替と API 呼び出し、Excel 出力ボタン動作。
+
+### 4.5 Playwright E2E テスト（重要導線の一気通貫検証）
+- **対象ファイル**: `frontend/e2e/attendance.spec.ts` / `frontend/playwright.config.ts`
+- **検証内容**:
+  - 未ログイン時の `/login` リダイレクトおよび誤パスワード入力時のエラー表示。
+  - ログイン → 勤怠登録 → ブラウザリロード（F5）によるセッション維持と DB 永続化の再取得確認 → テストデータ削除によるクリーンアップ。
+- **実行前提**:
+  - PostgreSQL および Spring Boot バックエンド（`http://localhost:8080`）を起動した状態で `npm run test:e2e` を実行します（初回のみ `npx playwright install chromium` が必要）。
 
 ---
 
