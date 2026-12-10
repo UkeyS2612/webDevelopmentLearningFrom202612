@@ -12,9 +12,12 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.when;
@@ -101,5 +104,31 @@ class AuthServiceTest {
 
         // 管理者は他人のデータもアクセス可
         assertDoesNotThrow(() -> authService.assertCanAccessUser(adminSession, 2L));
+    }
+
+    @Test
+    void requireSessionUser_throwsUnauthorizedWhenSessionIsNull() {
+        assertThrows(UnauthorizedException.class, () -> authService.requireSessionUser(null));
+    }
+
+    @Test
+    void invalidateCurrentSession_doesNotCreateSessionWhenUnauthenticatedAndInvalidatesExisting() {
+        try {
+            MockHttpServletRequest unauthRequest = new MockHttpServletRequest();
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(unauthRequest));
+
+            authService.invalidateCurrentSession();
+            assertNull(unauthRequest.getSession(false));
+
+            MockHttpServletRequest authRequest = new MockHttpServletRequest();
+            MockHttpSession session = (MockHttpSession) authRequest.getSession(true);
+            session.setAttribute(AuthService.SESSION_USER_ID, 1L);
+            RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(authRequest));
+
+            authService.invalidateCurrentSession();
+            assertTrue(session.isInvalid());
+        } finally {
+            RequestContextHolder.resetRequestAttributes();
+        }
     }
 }

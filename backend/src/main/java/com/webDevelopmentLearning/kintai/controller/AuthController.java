@@ -46,7 +46,7 @@ public class AuthController implements AuthApi {
     @Public
     @Override
     public ResponseEntity<Void> logout() {
-        authService.currentSession().invalidate();
+        authService.invalidateCurrentSession();
         return ResponseEntity.noContent().build();
     }
 }

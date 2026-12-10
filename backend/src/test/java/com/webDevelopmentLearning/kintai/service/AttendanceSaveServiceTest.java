@@ -13,6 +13,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DuplicateKeyException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -161,5 +162,13 @@ class AttendanceSaveServiceTest {
 
         assertThrows(IllegalArgumentException.class, () -> service.create(validRecord));
         verify(attendanceMapper, never()).insert(any());
+    }
+
+    @Test
+    void create_throwsConflictWhenConcurrentInsertThrowsDuplicateKey() {
+        when(attendanceMapper.findByWorkDate(1L, validRecord.getWorkDate())).thenReturn(null);
+        when(attendanceMapper.insert(any())).thenThrow(new DuplicateKeyException("uq_attendance_records_user_work_date"));
+
+        assertThrows(OptimisticLockConflictException.class, () -> service.create(validRecord));
     }
 }

@@ -11,7 +11,7 @@ import {
   downloadAttendanceExcel,
   saveAttendance,
 } from '../../api/attendanceApi'
-import { formatDate, todayStr, useAppState } from '../../composables/useAppState'
+import { formatDate, getTodayStr, useAppState } from '../../composables/useAppState'
 import {
   calcWorkingMinutes,
   type AttendanceFormState,
@@ -27,6 +27,7 @@ import AttendanceTable, { type DayRow } from './AttendanceTable.vue'
 const {
   currentYear,
   currentMonth,
+  todayKey,
   selectedUserId,
   records,
   loading,
@@ -43,7 +44,7 @@ const {
 // --- この画面ローカルの状態 ---
 const saving = ref(false)
 const exporting = ref(false)
-const selectedWorkDate = ref(todayStr)
+const selectedWorkDate = ref(getTodayStr())
 
 /** 選択中の社員・年月の勤怠データを Excel (.xlsx) としてダウンロードする */
 async function handleExportExcel() {
@@ -89,7 +90,7 @@ watch(
 // 対象社員を切り替えたときは現在選択中の日付（なければ今日）を引き継いで同期を予約する
 watch(selectedUserId, (newId, oldId) => {
   if (newId !== null && oldId !== null && newId !== oldId) {
-    pendingSelectDate.value = selectedWorkDate.value || todayStr
+    pendingSelectDate.value = selectedWorkDate.value || getTodayStr()
   }
 })
 
@@ -109,7 +110,7 @@ const monthRows = computed<DayRow[]>(() => {
       day: d,
       weekday: WEEKDAYS[dateObj.getDay()],
       weekdayIndex: dateObj.getDay(),
-      isToday: dateStr === todayStr,
+      isToday: dateStr === todayKey.value,
       record: rec,
       workingMinutes: rec ? calcWorkingMinutes(rec) : null,
     })

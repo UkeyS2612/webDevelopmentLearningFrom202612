@@ -63,6 +63,9 @@ public class AuthService {
      * 現在の HTTP セッションからログイン中ユーザーを取得する。未ログイン時は 401 例外。
      */
     public User requireSessionUser(HttpSession session) {
+        if (session == null) {
+            throw new UnauthorizedException(ErrorMessages.UNAUTHORIZED);
+        }
         Object userId = session.getAttribute(SESSION_USER_ID);
         if (!(userId instanceof Long id)) {
             throw new UnauthorizedException(ErrorMessages.UNAUTHORIZED);
@@ -94,12 +97,22 @@ public class AuthService {
     }
 
     /**
-     * 現在のリクエストスレッドに紐づく {@link HttpSession} を取得する。
+     * 現在のリクエストスレッドに紐づく {@link HttpSession} を取得する（未作成時は {@code null} を返す）。
      * OpenAPI 自動生成インターフェースの引数に {@code HttpSession} を含めないために使用する。
      */
     public HttpSession currentSession() {
         ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.currentRequestAttributes();
-        return attrs.getRequest().getSession();
+        return attrs.getRequest().getSession(false);
+    }
+
+    /**
+     * 現在のリクエストに紐づく HTTP セッションが存在する場合のみ破棄する。
+     */
+    public void invalidateCurrentSession() {
+        HttpSession session = currentSession();
+        if (session != null) {
+            session.invalidate();
+        }
     }
 
     /**

@@ -152,22 +152,62 @@ describe('useAppState', () => {
     expect(fetchMonthlyAttendancesMock).toHaveBeenCalledTimes(1)
   })
 
-  it('handleLogout でログインユーザーと一覧データがクリアされる', async () => {
-    logoutMock.mockResolvedValue(undefined)
-    const { useAppState } = await import('../useAppState')
-    const state = useAppState()
+  it('handleLogout でログインユーザー・一覧データ・表示年月やトースト等の状態が初期化される', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 10, 12, 0, 0))
+      logoutMock.mockResolvedValue(undefined)
+      const { useAppState } = await import('../useAppState')
+      const state = useAppState()
 
-    state.loggedInUser.value = adminUser
-    state.users.value = [adminUser]
-    state.selectedUserId.value = 1
+      state.loggedInUser.value = adminUser
+      state.users.value = [adminUser]
+      state.selectedUserId.value = 1
+      state.currentYear.value = 2025
+      state.currentMonth.value = 5
+      state.pendingSelectDate.value = '2025-05-10'
+      state.loading.value = true
+      state.showToast('通知メッセージ')
 
-    await state.handleLogout()
+      await state.handleLogout()
 
-    expect(logoutMock).toHaveBeenCalledTimes(1)
-    expect(state.loggedInUser.value).toBeNull()
-    expect(state.users.value).toEqual([])
-    expect(state.selectedUserId.value).toBeNull()
-    expect(state.records.value).toEqual([])
+      expect(logoutMock).toHaveBeenCalledTimes(1)
+      expect(state.loggedInUser.value).toBeNull()
+      expect(state.users.value).toEqual([])
+      expect(state.selectedUserId.value).toBeNull()
+      expect(state.records.value).toEqual([])
+      expect(state.currentYear.value).toBe(2026)
+      expect(state.currentMonth.value).toBe(12)
+      expect(state.pendingSelectDate.value).toBeNull()
+      expect(state.loading.value).toBe(false)
+      expect(state.toastMessage.value).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('日付を跨いだ後に goToday を呼ぶと現在日時ベースで年月・当日が更新される', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(new Date(2026, 11, 31, 23, 59, 0))
+      const { useAppState, getTodayStr } = await import('../useAppState')
+      const state = useAppState()
+
+      expect(getTodayStr()).toBe('2026-12-31')
+      expect(state.todayKey.value).toBe('2026-12-31')
+
+      // 年・月をまたいで翌日へ時刻を進める
+      vi.setSystemTime(new Date(2027, 0, 1, 0, 1, 0))
+      state.goToday()
+
+      expect(getTodayStr()).toBe('2027-01-01')
+      expect(state.todayKey.value).toBe('2027-01-01')
+      expect(state.pendingSelectDate.value).toBe('2027-01-01')
+      expect(state.currentYear.value).toBe(2027)
+      expect(state.currentMonth.value).toBe(1)
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('loadMonth は古いリクエストの応答が遅れて返っても最新リクエストの結果を上書きしない', async () => {

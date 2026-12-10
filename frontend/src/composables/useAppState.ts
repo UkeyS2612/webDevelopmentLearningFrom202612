@@ -35,9 +35,12 @@ export function formatDate(d: Date): string {
   return `${y}-${m}-${day}`
 }
 
-const today = new Date()
-/** 当日の日付文字列（YYYY-MM-DD） */
-export const todayStr = formatDate(today)
+/** 呼び出し時点の当日日付文字列（YYYY-MM-DD）を返す */
+export function getTodayStr(): string {
+  return formatDate(new Date())
+}
+
+const initialToday = new Date()
 
 // =============================================================================
 // アプリ全体で共有するシングルトンリアクティブ状態
@@ -52,8 +55,9 @@ const loggedInUser = ref<User | null>(null)
 const canViewAll = computed(() => Boolean(loggedInUser.value?.canViewAll))
 
 // --- 表示年月・マスタ・勤怠データ ---
-const currentYear = ref(today.getFullYear())
-const currentMonth = ref(today.getMonth() + 1)
+const currentYear = ref(initialToday.getFullYear())
+const currentMonth = ref(initialToday.getMonth() + 1)
+const todayKey = ref(formatDate(initialToday))
 const users = ref<User[]>([])
 const roleGroups = ref<RoleGroup[]>([])
 const selectedUserId = ref<number | null>(null)
@@ -68,8 +72,9 @@ let loadMonthRequestId = 0
 const apiConnected = ref(true)
 const toastMessage = ref<string | null>(null)
 const toastType = ref<'success' | 'error'>('success')
+let toastTimerId: number | null = null
 /** 月切替や社員切替など非同期再取得の完了後にフォームへ反映したい日付の予約枠 */
-const pendingSelectDate = ref<string | null>(todayStr)
+const pendingSelectDate = ref<string | null>(todayKey.value)
 
 // =============================================================================
 // 月次サマリー集計（AttendanceView / サイドメニューで共有）
@@ -106,9 +111,14 @@ const leaveDaysCount = computed(() =>
 
 /** トースト通知を表示し、一定時間後に自動で消去する */
 function showToast(msg: string, type: 'success' | 'error' = 'success') {
+  if (toastTimerId !== null) {
+    window.clearTimeout(toastTimerId)
+    toastTimerId = null
+  }
   toastType.value = type
   toastMessage.value = msg
-  window.setTimeout(() => {
+  toastTimerId = window.setTimeout(() => {
+    toastTimerId = null
     if (toastMessage.value === msg) {
       toastMessage.value = null
     }
@@ -118,6 +128,7 @@ function showToast(msg: string, type: 'success' | 'error' = 'success') {
 /** 選択中の社員・年月の勤怠データを API から再取得する（後発リクエスト優先でレースコンディションを防止） */
 async function loadMonth() {
   if (selectedUserId.value === null) return
+  todayKey.value = getTodayStr()
   const requestId = ++loadMonthRequestId
   loading.value = true
   busyCount.value += 1
@@ -175,7 +186,9 @@ async function loadRoleGroups() {
 async function handleLoggedIn(user: User) {
   loggedInUser.value = user
   try {
-    pendingSelectDate.value = todayStr
+    const today = getTodayStr()
+    todayKey.value = today
+    pendingSelectDate.value = today
     await Promise.all([loadUsers(user.id), loadRoleGroups()])
   } catch (err) {
     apiConnected.value = false
@@ -186,7 +199,7 @@ async function handleLoggedIn(user: User) {
   }
 }
 
-/** ログアウト時・401 セッション切れ時にメモリ上の認証・業務データをすべて初期化する */
+/** ログアウト時・401 セッション切れ時にメモリ上の認証・業務・UI状態をすべて初期化する */
 function clearSessionState() {
   loadMonthRequestId++
   loggedInUser.value = null
@@ -194,6 +207,19 @@ function clearSessionState() {
   roleGroups.value = []
   selectedUserId.value = null
   records.value = []
+  const now = new Date()
+  currentYear.value = now.getFullYear()
+  currentMonth.value = now.getMonth() + 1
+  todayKey.value = formatDate(now)
+  pendingSelectDate.value = null
+  loading.value = false
+  apiConnected.value = true
+  if (toastTimerId !== null) {
+    window.clearTimeout(toastTimerId)
+    toastTimerId = null
+  }
+  toastMessage.value = null
+  toastType.value = 'success'
 }
 
 /** ログアウト API を呼び出し、成否にかかわらずセッション状態をクリアする */
@@ -266,9 +292,12 @@ function nextMonth() {
 
 /** 当月へ表示を戻し、当日日付をフォーム選択予約する */
 function goToday() {
-  const targetYear = today.getFullYear()
-  const targetMonth = today.getMonth() + 1
-  pendingSelectDate.value = todayStr
+  const now = new Date()
+  const targetYear = now.getFullYear()
+  const targetMonth = now.getMonth() + 1
+  const today = formatDate(now)
+  todayKey.value = today
+  pendingSelectDate.value = today
   if (currentYear.value !== targetYear || currentMonth.value !== targetMonth) {
     currentYear.value = targetYear
     currentMonth.value = targetMonth
@@ -326,6 +355,7 @@ export function useAppState() {
     canViewAll,
     currentYear,
     currentMonth,
+    todayKey,
     users,
     roleGroups,
     selectedUserId,

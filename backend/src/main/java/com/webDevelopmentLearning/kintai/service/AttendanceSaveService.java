@@ -7,6 +7,7 @@ import com.webDevelopmentLearning.kintai.mapper.AttendanceMapper;
 import com.webDevelopmentLearning.kintai.mapper.UserMapper;
 import com.webDevelopmentLearning.kintai.util.CryptoHelper;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,7 +51,11 @@ public class AttendanceSaveService {
         if (attendanceMapper.findByWorkDate(record.getUserId(), record.getWorkDate()) != null) {
             throw new OptimisticLockConflictException(ErrorMessages.WORK_DATE_ALREADY_EXISTS);
         }
-        attendanceMapper.insert(record);
+        try {
+            attendanceMapper.insert(record);
+        } catch (DuplicateKeyException ex) {
+            throw new OptimisticLockConflictException(ErrorMessages.WORK_DATE_ALREADY_EXISTS);
+        }
         return findMonthlyRecords(record.getUserId(), record.getWorkDate());
     }
 

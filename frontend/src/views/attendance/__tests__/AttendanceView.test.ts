@@ -25,7 +25,7 @@ vi.mock('../../../api/attendanceApi', () => ({
 }))
 
 vi.mock('../../../composables/useAppState', () => ({
-  todayStr: '2026-12-03',
+  getTodayStr: () => '2026-12-03',
   formatDate: (d: Date) => {
     const y = d.getFullYear()
     const m = String(d.getMonth() + 1).padStart(2, '0')
@@ -35,6 +35,7 @@ vi.mock('../../../composables/useAppState', () => ({
   useAppState: () => ({
     currentYear: currentYearRef,
     currentMonth: currentMonthRef,
+    todayKey: ref('2026-12-03'),
     selectedUserId: selectedUserIdRef,
     records: recordsRef,
     loading: loadingRef,

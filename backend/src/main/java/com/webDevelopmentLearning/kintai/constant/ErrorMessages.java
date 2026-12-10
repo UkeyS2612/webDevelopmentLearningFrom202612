@@ -74,4 +74,8 @@ public final class ErrorMessages {
             "初期権限グループ（管理者・一般）は削除できません。";
     public static final String NO_UPDATE_FIELDS =
             "修正後の項目を1つ以上入力してください。";
+    public static final String INVALID_DATE_OR_TIME_FORMAT =
+            "日付または時刻の形式が不正です。";
+    public static final String DATA_INTEGRITY_CONFLICT =
+            "他の操作と競合したため保存できませんでした。画面を再読み込みしてください。";
 }

@@ -1,11 +1,15 @@
 package com.webDevelopmentLearning.kintai.exception;
 
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
+import com.webDevelopmentLearning.kintai.constant.ErrorMessages;
+
+import java.time.DateTimeException;
 import java.util.Map;
 
 /**
@@ -30,6 +34,19 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * 同時リクエスト等による DB 一意制約／整合性違反発生時に HTTP 409 (Conflict) を返す。
+     *
+     * @param ex データ整合性違反例外
+     * @return エラーメッセージを含むレスポンス
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, String>> handleDataIntegrityViolation(DataIntegrityViolationException ex) {
+        log.warn("データ整合性違反が発生しました: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(Map.of("message", ErrorMessages.DATA_INTEGRITY_CONFLICT));
+    }
+
+    /**
      * 入力値バリデーションエラー等の不正引数時に HTTP 400 (Bad Request) を返す。
      *
      * @param ex 不正引数例外
@@ -39,6 +56,19 @@ public class GlobalExceptionHandler {
     public ResponseEntity<Map<String, String>> handleBadRequest(IllegalArgumentException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(Map.of("message", ex.getMessage()));
+    }
+
+    /**
+     * 不正な年月や時刻フォーマット（{@code DateTimeParseException} 含む）時に HTTP 400 (Bad Request) を返す。
+     *
+     * @param ex 日時例外
+     * @return エラーメッセージを含むレスポンス
+     */
+    @ExceptionHandler(DateTimeException.class)
+    public ResponseEntity<Map<String, String>> handleDateTimeException(DateTimeException ex) {
+        log.warn("日時フォーマットまたは範囲の不正を検知しました: {}", ex.getMessage());
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(Map.of("message", ErrorMessages.INVALID_DATE_OR_TIME_FORMAT));
     }
 
     /**

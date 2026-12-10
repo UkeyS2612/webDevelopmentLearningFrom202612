@@ -18,16 +18,19 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.io.IOException;
+import java.time.DateTimeException;
 import java.util.List;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -228,5 +231,80 @@ class WebAuthAndExceptionTest {
                         .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.message").value(ErrorMessages.USER_NOT_FOUND));
+    }
+
+    @Test
+    void invalidMonth_returns400JsonFromDateTimeExceptionHandler() throws Exception {
+        when(authService.requireSessionUser()).thenReturn(new User());
+        when(attendanceFetchService.getMonthlyRecords(1L, 2026, 13))
+                .thenThrow(new DateTimeException("Invalid value for MonthOfYear (valid values 1 - 12): 13"));
+
+        mockMvc.perform(get("/api/attendances")
+                        .param("userId", "1")
+                        .param("year", "2026")
+                        .param("month", "13"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(ErrorMessages.INVALID_DATE_OR_TIME_FORMAT));
+    }
+
+    @Test
+    void invalidTimeFormat_returns400JsonFromDateTimeExceptionHandler() throws Exception {
+        when(authService.requireSessionUser()).thenReturn(new User());
+
+        mockMvc.perform(post("/api/attendances")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "userId": 1,
+                                  "workDate": "2026-12-01",
+                                  "startTime": "99:99",
+                                  "endTime": "18:00",
+                                  "endDate": "2026-12-01",
+                                  "breakMinutes": 60,
+                                  "lateNightBreakMinutes": 0,
+                                  "attendanceType": "通常勤務",
+                                  "workLocationType": "出社",
+                                  "remarks": ""
+                                }
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(ErrorMessages.INVALID_DATE_OR_TIME_FORMAT));
+    }
+
+    @Test
+    void dataIntegrityViolation_returns409JsonFromGlobalHandler() throws Exception {
+        when(authService.requireSessionUser()).thenReturn(new User());
+        when(attendanceSaveService.create(any()))
+                .thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+        mockMvc.perform(post("/api/attendances")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "userId": 1,
+                                  "workDate": "2026-12-01",
+                                  "startTime": "09:00",
+                                  "endTime": "18:00",
+                                  "endDate": "2026-12-01",
+                                  "breakMinutes": 60,
+                                  "lateNightBreakMinutes": 0,
+                                  "attendanceType": "通常勤務",
+                                  "workLocationType": "出社",
+                                  "remarks": ""
+                                }
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(ErrorMessages.DATA_INTEGRITY_CONFLICT));
+    }
+
+    @Test
+    void publicLogoutEndpoint_returns204AndDelegatesSessionInvalidation() throws Exception {
+        mockMvc.perform(post("/api/auth/logout")
+                        .header(AuthInterceptor.CSRF_HEADER_NAME, AuthInterceptor.CSRF_HEADER_VALUE))
+                .andExpect(status().isNoContent());
+
+        verify(authService).invalidateCurrentSession();
     }
 }
